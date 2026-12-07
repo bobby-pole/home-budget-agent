@@ -1,5 +1,6 @@
 """Money precision contract, Decimal DB storage, and Alembic migration tests (#256)."""
 
+from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -95,6 +96,9 @@ def test_api_accepts_polish_decimals_and_serializes_decimal_strings(client: Test
     assert acc["initial_balance"] == "0.00"
     assert acc["current_balance"] == "1234.56"
 
+    now = datetime.now(timezone.utc)
+    tx_date_prefix = f"{now.year}-{now.month:02d}-01"
+
     # Weighted item with 4-decimal unit price & 0.10 + 0.20 precision
     tx1_res = client.post(
         "/api/transactions/manual",
@@ -102,7 +106,7 @@ def test_api_accepts_polish_decimals_and_serializes_decimal_strings(client: Test
             "merchant_name": "Lidl",
             "total_amount": "0.10",
             "currency": "PLN",
-            "date": "2026-11-14T10:00:00Z",
+            "date": f"{tx_date_prefix}T10:00:00Z",
             "type": "expense",
             "account_id": acc["id"],
             "lines": [
@@ -119,7 +123,7 @@ def test_api_accepts_polish_decimals_and_serializes_decimal_strings(client: Test
             "merchant_name": "Warzywniak",
             "total_amount": "8.09",
             "currency": "PLN",
-            "date": "2026-11-14T11:00:00Z",
+            "date": f"{tx_date_prefix}T11:00:00Z",
             "type": "expense",
             "account_id": acc["id"],
             "lines": [
@@ -141,7 +145,7 @@ def test_api_accepts_polish_decimals_and_serializes_decimal_strings(client: Test
     assert db_acc.current_balance == Decimal("1226.37")
 
     # Budget summary returns clean decimal strings
-    summary_res = client.get("/api/budget/2026/11/summary")
+    summary_res = client.get(f"/api/budget/{now.year}/{now.month}/summary")
     assert summary_res.status_code == 200
     summary = summary_res.json()
     assert summary["total_income"] == "1234.56"
