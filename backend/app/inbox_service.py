@@ -688,7 +688,7 @@ def list_inbox_items(
         matching_tx_ids = select(SourceRecord.transaction_id).where(
             SourceRecord.budget_id == budget_id,
             col(SourceRecord.transaction_id).is_not(None),
-            col(SourceRecord.source_type) == norm_source,
+            func.lower(col(SourceRecord.source_type)) == norm_source,
         )
         stmt = stmt.where(col(Transaction.id).in_(matching_tx_ids))
 

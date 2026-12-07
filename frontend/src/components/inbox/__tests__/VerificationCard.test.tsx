@@ -116,4 +116,61 @@ describe("VerificationCard provenance & category sources", () => {
       expect(screen.getAllByText(/Zmodyfikowano lokalnie/i).length).toBeGreaterThan(0);
     });
   });
+
+  it("syncs form fields and lines when a queued scan finishes processing", async () => {
+    const queuedTx: TransactionRead = {
+      id: 77,
+      merchant_name: "Biedronka (Wzorzec)",
+      date: "2026-12-08T00:00:00Z",
+      total_amount: "0.00",
+      currency: "PLN",
+      account_id: 10,
+      review_status: "pending",
+      canonical_total_valid: true,
+      review_reasons: [],
+      source_records: [],
+      receipt_scan: {
+        id: 9,
+        status: "QUEUED",
+        needs_review: false,
+        created_at: "2026-12-08T00:00:00Z",
+      },
+      lines: [],
+    };
+
+    const completedTx: TransactionRead = {
+      ...queuedTx,
+      merchant_name: "Biedronka",
+      total_amount: "25.00",
+      receipt_scan: {
+        id: 9,
+        status: "CATEGORIZATION_OK",
+        needs_review: false,
+        created_at: "2026-12-08T00:00:00Z",
+      },
+      lines: [
+        {
+          id: 201,
+          name: "Mleko 3.2%",
+          price: "25.00",
+          quantity: "1",
+          category_id: 1,
+          category_source: "cache",
+          is_adjustment: false,
+        },
+      ],
+    };
+
+    const { rerender } = render(<VerificationCard transaction={queuedTx} onSuccess={vi.fn()} />);
+    expect(screen.getAllByDisplayValue("Biedronka (Wzorzec)").length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue("0.00").length).toBeGreaterThan(0);
+
+    rerender(<VerificationCard transaction={completedTx} onSuccess={vi.fn()} />);
+
+    await waitFor(() => {
+      expect(screen.getAllByDisplayValue("Biedronka").length).toBeGreaterThan(0);
+    });
+    expect(screen.getAllByDisplayValue("25.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByDisplayValue("Mleko 3.2%").length).toBeGreaterThan(0);
+  });
 });

@@ -45,10 +45,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { api, apiClient } from "@/lib/api";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { TransactionRead as Transaction } from "@/client";
+import type { AccountRead, TransactionRead as Transaction } from "@/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { getLiveSumComparison } from "@/lib/provenance";
+import { isInProgress } from "@/lib/receiptStatus";
 import { ProvenanceSummaryCard } from "@/components/shared/ProvenanceSummaryCard";
 import {
   addMoney,
@@ -104,6 +105,39 @@ interface VerificationCardProps {
   transaction: Transaction;
   onSuccess: () => void;
   onBack?: () => void;
+}
+
+function buildVerificationFormValues(
+  transaction: Transaction,
+  accounts: AccountRead[]
+): VerificationFormValues {
+  return {
+    merchant_name: transaction.merchant_name || "",
+    date: transaction.date
+      ? format(new Date(transaction.date), "yyyy-MM-dd")
+      : format(new Date(), "yyyy-MM-dd"),
+    total_amount: transaction.total_amount ?? "0.00",
+    currency: transaction.currency || "PLN",
+    account_id: transaction.account_id
+      ? transaction.account_id.toString()
+      : transaction.suggested_account_id?.toString() || accounts[0]?.id?.toString() || "",
+    lines: (transaction.lines || []).map((l) => ({
+      id: l.id,
+      name: l.name,
+      // Prefer pre-discount unit price; fall back to current per-unit price
+      // (which equals unit price when there is no discount).
+      unit_price: l.original_price ?? l.price ?? "0.00",
+      quantity: l.quantity ?? "1",
+      discount_total:
+        toCents(l.discount_total ?? "0.00") > 0n
+          ? subtractMoney("0.00", l.discount_total ?? "0.00")
+          : (l.discount_total ?? "0.00"),
+      category_id: l.category_id?.toString() || "",
+      category_source: l.category_source || "",
+      is_adjustment: l.is_adjustment ?? false,
+    })),
+    keep_image: false,
+  };
 }
 
 export function VerificationCard({ transaction, onSuccess, onBack }: VerificationCardProps) {
@@ -256,31 +290,42 @@ export function VerificationCard({ transaction, onSuccess, onBack }: Verificatio
 
   const form = useForm<VerificationFormValues>({
     resolver: zodResolver(verificationSchema),
-    defaultValues: {
-      merchant_name: transaction.merchant_name || "",
-      date: transaction.date ? format(new Date(transaction.date), "yyyy-MM-dd") : format(new Date(), "yyyy-MM-dd"),
-      total_amount: transaction.total_amount ?? "0.00",
-      currency: transaction.currency || "PLN",
-      account_id: transaction.account_id
-        ? transaction.account_id.toString()
-        : (transaction.suggested_account_id?.toString() || accounts[0]?.id?.toString() || ""),
-      lines: (transaction.lines || []).map(l => ({
-        id: l.id,
-        name: l.name,
-        // Prefer pre-discount unit price; fall back to current per-unit price
-        // (which equals unit price when there is no discount).
-        unit_price: l.original_price ?? l.price ?? "0.00",
-        quantity: l.quantity ?? "1",
-        discount_total: toCents(l.discount_total ?? "0.00") > 0n
-          ? subtractMoney("0.00", l.discount_total ?? "0.00")
-          : (l.discount_total ?? "0.00"),
-        category_id: l.category_id?.toString() || "",
-        category_source: l.category_source || "",
-        is_adjustment: l.is_adjustment ?? false,
-      })),
-      keep_image: false,
-    },
+    defaultValues: buildVerificationFormValues(transaction, accounts),
   });
+
+  // Sync form when background OCR/categorization completes for the selected transaction.
+  const scanStatus = transaction.receipt_scan?.status ?? "";
+  const linesSignature = (transaction.lines || [])
+    .map((l) => `${l.id ?? ""}:${l.name}:${l.price}:${l.quantity}:${l.category_id ?? ""}`)
+    .join("|");
+  const serverSyncKey = [
+    transaction.id,
+    scanStatus,
+    transaction.merchant_name ?? "",
+    transaction.date ?? "",
+    transaction.total_amount ?? "",
+    transaction.currency ?? "",
+    transaction.account_id ?? "",
+    transaction.suggested_account_id ?? "",
+    linesSignature,
+  ].join("::");
+  const lastSyncedKeyRef = useRef<string>(serverSyncKey);
+  const prevInProgressRef = useRef<boolean>(isInProgress(scanStatus));
+
+  useEffect(() => {
+    const nowInProgress = isInProgress(scanStatus);
+    const finishedProcessing = prevInProgressRef.current && !nowInProgress;
+    prevInProgressRef.current = nowInProgress;
+
+    if (lastSyncedKeyRef.current === serverSyncKey) {
+      return;
+    }
+    lastSyncedKeyRef.current = serverSyncKey;
+
+    if (!form.formState.isDirty || finishedProcessing) {
+      form.reset(buildVerificationFormValues(transaction, accounts));
+    }
+  }, [serverSyncKey, scanStatus, transaction, accounts, form]);
 
   // Auto-select suggested or first available account if transaction has no account selected
   useEffect(() => {

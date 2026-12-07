@@ -752,3 +752,50 @@ def test_csv_dry_run_preview_and_required_account_plus_lidl_date_range_sync(
     )
     assert sync_2.imported_count == 1
     assert sync_2.skipped_count == 1  # tkt-new deduplicated by SourceRecord!
+
+
+def test_inbox_source_type_filter_matches_uppercase_enum(session: Session):
+    from app.inbox_service import list_inbox_items
+
+    user = User(email="inbox_filter@example.com", hashed_password="x")
+    session.add(user)
+    session.flush()
+    budget = Budget(name="Domowy", owner_id=user.id)
+    session.add(budget)
+    session.flush()
+    assert user.id is not None
+    assert budget.id is not None
+
+    ingest_receipt_result(
+        session,
+        budget_id=budget.id,
+        user_id=user.id,
+        result=_make_receipt_result(
+            budget_id=budget.id,
+            external_id="ocr-scan-1",
+            merchant_name="Biedronka",
+            source_type=SourceType.OCR_PHOTO,
+            provider="receipt_upload",
+        ),
+    )
+    ingest_receipt_result(
+        session,
+        budget_id=budget.id,
+        user_id=user.id,
+        result=_make_receipt_result(
+            budget_id=budget.id,
+            external_id="lidl-api-1",
+            merchant_name="Lidl",
+            source_type=SourceType.MERCHANT_API,
+            provider="lidl",
+        ),
+    )
+
+    items = list_inbox_items(
+        session,
+        budget_id=budget.id,
+        tab="exceptions",
+        source_type="ocr_photo",
+    )
+    assert len(items) == 1
+    assert items[0].merchant_name == "Biedronka"
