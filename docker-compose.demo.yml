@@ -13,7 +13,7 @@ services:
     restart: unless-stopped
     environment:
       - IMPORT_WORKER_ROLE=central_vps
-      - IMPORT_WORKER_ENABLED=false
+      - IMPORT_WORKER_ENABLED=true
     env_file:
       - .env
     networks:

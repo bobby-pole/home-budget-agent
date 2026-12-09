@@ -65,9 +65,9 @@ def test_compose_and_settings_fail_closed_for_central_vps(monkeypatch: pytest.Mo
     demo_compose = (repo_root / "docker-compose.demo.yml").read_text(encoding="utf-8")
 
     assert "IMPORT_WORKER_ROLE=central_vps" in prod_compose
-    assert "IMPORT_WORKER_ENABLED=false" in prod_compose
+    assert "IMPORT_WORKER_ENABLED=true" in prod_compose
     assert "IMPORT_WORKER_ROLE=central_vps" in demo_compose
-    assert "IMPORT_WORKER_ENABLED=false" in demo_compose
+    assert "IMPORT_WORKER_ENABLED=true" in demo_compose
 
     # When IMPORT_WORKER_ROLE is unset, production and demo fail closed to central_vps.
     monkeypatch.delenv("IMPORT_WORKER_ROLE", raising=False)
