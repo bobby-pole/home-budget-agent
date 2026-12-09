@@ -60,19 +60,20 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Copy compose files to VPS
+      - name: Copy compose file to VPS
         uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          source: "docker-compose.prod.yml,docker-compose.demo.yml"
-          target: "/home/deploy/home-budget-agent/"
+          source: "docker-compose.demo.yml"
+          target: "${{ secrets.VPS_DEPLOY_DIR || '/opt/apps/home-budget-agent-demo' }}/"
 
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.1
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_DIR: ${{ secrets.VPS_DEPLOY_DIR || '/opt/apps/home-budget-agent-demo' }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           SECRET_KEY: ${{ secrets.SECRET_KEY }}
           GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
@@ -80,24 +81,22 @@ jobs:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          envs: GHCR_TOKEN,OPENAI_API_KEY,SECRET_KEY,GOOGLE_CREDENTIALS_JSON
+          envs: GHCR_TOKEN,DEPLOY_DIR,OPENAI_API_KEY,SECRET_KEY,GOOGLE_CREDENTIALS_JSON
           script: |
             set -e
 
             # Login to GHCR to pull private image
             echo "$GHCR_TOKEN" | docker login ghcr.io -u bobby-pole --password-stdin
 
-            cd /home/deploy/home-budget-agent
+            cd "$DEPLOY_DIR"
 
-            # Ensure data and demo directories exist and are writable by container user (UID 1001)
-            mkdir -p data data-demo && chmod 777 data data-demo && (chmod -R 777 data data-demo 2>/dev/null || true)
+            # Ensure demo directory exists and is writable by container user (UID 1001)
+            mkdir -p data-demo && chmod 777 data-demo && (chmod -R 777 data-demo 2>/dev/null || true)
 
             # Write .env from secrets (printf handles special chars safely)
             printf 'OPENAI_API_KEY=%s\nSECRET_KEY=%s\nENVIRONMENT=production\nGOOGLE_CREDENTIALS_JSON=%s\n' \
               "$OPENAI_API_KEY" "$SECRET_KEY" "$GOOGLE_CREDENTIALS_JSON" > .env
-
-            # For now, stop existing prod container if running so port 8080 is freed for demo showcase
-            docker compose -f docker-compose.prod.yml down || true
+            chmod 600 .env
 
             # Pull latest image and restart demo container
             docker compose -f docker-compose.demo.yml pull
@@ -105,7 +104,7 @@ jobs:
 
             # Health check with retry (up to 60s)
             for i in $(seq 1 12); do
-              if curl --silent --fail http://localhost:8080/api/health; then
+              if docker exec home-budget-agent-demo curl --silent --fail http://127.0.0.1:8000/api/health; then
                 echo "Health check passed"
                 break
               fi

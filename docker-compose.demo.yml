@@ -19,7 +19,6 @@ services:
     networks:
       app_network:
         aliases:
-          - home-budget-agent-prod
           - home-budget-agent-demo
     deploy:
       resources:
