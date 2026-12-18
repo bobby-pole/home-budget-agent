@@ -1,5 +1,5 @@
 # --- STAGE 1: Build Demo Frontend (React + Vite with DEMO_MODE) ---
-FROM node:22-alpine AS build-frontend
+FROM node:25-alpine AS build-frontend
 
 WORKDIR /app
 # Copy OpenAPI schema (needed for type generation)
