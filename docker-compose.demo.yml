@@ -6,11 +6,11 @@ services:
       context: .
       dockerfile: Dockerfile.demo
       target: demo-production
-    ports:
-      - "8080:8000"
     volumes:
       - ./data-demo:/app/data
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       - IMPORT_WORKER_ROLE=central_vps
       - IMPORT_WORKER_ENABLED=true
