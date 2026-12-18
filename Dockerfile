@@ -20,7 +20,7 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm build
 
 # --- STAGE 2: Backend Base (Python dependencies & Security) ---
-FROM python:3.11-slim AS backend-base
+FROM python:3.15-slim AS backend-base
 
 WORKDIR /app
 
