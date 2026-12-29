@@ -231,23 +231,20 @@ export function AccountsPage() {
   };
 
   return (
-    <div className="p-4 space-y-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight">{t("accounts.title")}</h1>
-          <p className="text-muted-foreground text-sm font-medium mt-0.5">
-            {t("accounts.subtitle")}
-          </p>
-        </div>
-        <Button onClick={handleOpenCreate} className="rounded-full font-bold shadow-sm">
-          <Plus className="size-4 mr-2" />
+    <div className="px-4 pt-1 pb-6 md:px-7 space-y-6 max-w-4xl mx-auto">
+      {/* Subtitle & Action (H1 is rendered in DashboardHeader) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p className="text-muted-foreground text-sm font-medium">
+          {t("accounts.subtitle")}
+        </p>
+        <Button onClick={handleOpenCreate} className="rounded-full font-semibold bg-brand-grad shadow-sm">
+          <Plus className="size-4 mr-1.5" strokeWidth={2} />
           {t("accounts.add_button")}
         </Button>
       </div>
 
       {/* Accounts List Card */}
-      <Card className="rounded-2xl border-border/50 overflow-hidden shadow-sm">
+      <Card className="glass-card overflow-hidden">
         {isLoading ? (
           <div className="p-6 space-y-4 animate-pulse">
             <div className="h-14 bg-muted rounded-xl w-full" />
@@ -284,14 +281,13 @@ export function AccountsPage() {
                 <div className="flex flex-row items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                   <span
                     className={cn(
-                      "font-bold shrink-0 tabular-nums text-lg",
+                      "font-bold shrink-0 font-money text-base",
                       toCents(acc.current_balance ?? "0.00") < 0n ? "text-destructive" : "text-foreground"
                     )}
                   >
-                    {formatDecimalLocale(acc.current_balance ?? "0.00", getIntlLocale())}{" "}
-                    <span className="text-xs font-semibold text-muted-foreground">
-                      {acc.currency}
-                    </span>
+                    {formatDecimalLocale(acc.current_balance ?? "0.00", getIntlLocale(), {
+                      currency: acc.currency ?? "PLN",
+                    })}
                   </span>
 
                   <div className="flex items-center gap-1">

@@ -210,6 +210,20 @@
     },
     "kpi_card": {
       "usage": "Usage"
+    },
+    "hero": {
+      "safe_to_spend": "Safe to spend",
+      "meta_accounts_spent": "accounts {{accounts}} · spent {{spent}}",
+      "meta_net_spent": "balance {{net}} · spent {{spent}}",
+      "action_scan": "Scan",
+      "action_import": "Import",
+      "action_expense": "Expense",
+      "action_accounts": "Accounts",
+      "pace_spent": "{{pct}}% of budget spent",
+      "pace_day": "day {{day}} of {{total}}",
+      "pace_aria": "{{pct}}% of budget spent, day {{day}} of {{total}}",
+      "exceptions_one": "1 item needs your attention",
+      "exceptions_many": "{{count}} items need your attention"
     }
   },
   "inbox": {

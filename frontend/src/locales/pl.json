@@ -210,6 +210,20 @@
     },
     "kpi_card": {
       "usage": "Zużycie"
+    },
+    "hero": {
+      "safe_to_spend": "Bezpiecznie do wydania",
+      "meta_accounts_spent": "konta {{accounts}} · wydano {{spent}}",
+      "meta_net_spent": "bilans {{net}} · wydano {{spent}}",
+      "action_scan": "Skanuj",
+      "action_import": "Import",
+      "action_expense": "Wydatek",
+      "action_accounts": "Konta",
+      "pace_spent": "wydane {{pct}}% budżetu",
+      "pace_day": "dzień {{day}} z {{total}}",
+      "pace_aria": "Wydano {{pct}}% budżetu, dzień {{day}} z {{total}}",
+      "exceptions_one": "1 sprawa czeka na Ciebie",
+      "exceptions_many": "{{count}} sprawy czekają na Ciebie"
     }
   },
   "inbox": {

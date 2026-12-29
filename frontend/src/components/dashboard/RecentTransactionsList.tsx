@@ -51,17 +51,17 @@ export function RecentTransactionsList({
 
   if (isLoading) {
     return (
-      <Card className="rounded-[32px] border border-border/50 shadow-sm h-[400px] bg-card animate-pulse" />
+      <Card className="glass-card h-[360px] animate-pulse" />
     );
   }
 
   return (
-    <Card className="rounded-[32px] border border-border/50 shadow-sm bg-card overflow-hidden">
+    <Card className="glass-card overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-lg font-bold">{t("dashboard.recent_transactions.title")}</CardTitle>
-        <Button variant="ghost" size="sm" asChild className="text-primary font-bold rounded-full">
+        <CardTitle className="font-display text-lg font-bold tracking-tight">{t("dashboard.recent_transactions.title")}</CardTitle>
+        <Button variant="ghost" size="sm" asChild className="text-primary font-semibold rounded-full">
           <Link to={selectedAccountId ? `/transactions?accountId=${selectedAccountId}` : "/transactions"}>
-            {t("dashboard.recent_transactions.all_link")} <ArrowRight className="ml-1 size-4" />
+            {t("dashboard.recent_transactions.all_link")} <ArrowRight className="ml-1 size-4" strokeWidth={1.75} />
           </Link>
         </Button>
       </CardHeader>
@@ -160,14 +160,14 @@ export function RecentTransactionsList({
                   {/* Amount */}
                   <div className="text-right flex flex-col items-end shrink-0">
                     <span className={cn(
-                      "text-sm md:text-base font-black tabular-nums whitespace-nowrap",
-                      isTransferNeutral ? "text-blue-600 dark:text-blue-400" :
-                      isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                      "text-[15px] font-bold font-money",
+                      isTransferNeutral ? "text-muted-foreground" :
+                      isIncome ? "text-[var(--positive)]" : "text-foreground"
                     )}>
-                      {isIncome ? "+" : isTransferNeutral ? "" : "-"}{formatDecimalLocale(tx.total_amount ?? "0.00", getIntlLocale())}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground font-bold tracking-tight">
-                      {tx.currency ?? "PLN"}
+                      {isIncome ? "+" : isTransferNeutral ? "" : "-"}
+                      {formatDecimalLocale(tx.total_amount ?? "0.00", getIntlLocale(), {
+                        currency: tx.currency ?? "PLN",
+                      })}
                     </span>
                   </div>
                 </div>

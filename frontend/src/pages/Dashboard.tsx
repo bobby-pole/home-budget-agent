@@ -1,45 +1,56 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
 import { api } from "@/lib/api";
 import {
-  Plus,
   Loader2,
+  ScanLine,
+  Upload,
+  PenLine,
+  Landmark,
+  Inbox,
+  ChevronRight,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { BudgetSummaryCard } from "@/components/dashboard/BudgetSummaryCard";
 import { SpendingPieChart } from "@/components/dashboard/SpendingPieChart";
 import { TopEnvelopesCard } from "@/components/dashboard/TopEnvelopesCard";
 import { RecentTransactionsList } from "@/components/dashboard/RecentTransactionsList";
 import { AccountsWidget } from "@/components/dashboard/AccountsWidget";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { getCategoryDisplayName } from "@/lib/constants";
 import { t } from "@/lib/i18n";
 import { getIntlLocale } from "@/lib/dates";
-import { toCents, toChartNumber } from "@/lib/money";
+import {
+  addMoney,
+  formatDecimalLocale,
+  toCents,
+  toChartNumber,
+} from "@/lib/money";
 
 export function Dashboard() {
-  const {
-    setQuickEntryOpen,
-    renderModals
-  } = useTransactionActions();
+  const navigate = useNavigate();
+  const { setQuickEntryOpen, openAddTransaction, renderModals } =
+    useTransactionActions();
 
-  const isMobile = useIsMobile();
-  const [selectedAccountId, setSelectedAccountId] = useState<number | null>(null);
+  const [selectedAccountId, setSelectedAccountId] = useState<number | null>(
+    null
+  );
 
   const now = new Date();
   const curMonth = now.getMonth();
   const curYear = now.getFullYear();
-  const monthName = now.toLocaleString(getIntlLocale(), { month: "long" });
-  const capitalizedMonth = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+  const dayOfMonth = now.getDate();
+  const daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
+  const dayProgressPct = Math.min(
+    100,
+    Math.round((dayOfMonth / daysInMonth) * 100)
+  );
+  const locale = getIntlLocale();
 
-  const {
-    data: transactions = [],
-    isLoading: isTransactionsLoading,
-  } = useQuery({
-    queryKey: ["transactions"],
-    queryFn: () => api.getTransactions(),
-  });
+  const { data: transactions = [], isLoading: isTransactionsLoading } =
+    useQuery({
+      queryKey: ["transactions"],
+      queryFn: () => api.getTransactions(),
+    });
 
   const { data: accounts = [], isLoading: isAccountsLoading } = useQuery({
     queryKey: ["accounts"],
@@ -56,18 +67,61 @@ export function Dashboard() {
     queryFn: () => api.getBudgetSummary(curYear, curMonth + 1),
   });
 
-  // --- DATA AGGREGATION ---
+  const { data: statusData } = useQuery({
+    queryKey: ["status"],
+    queryFn: api.getAppStatus,
+    enabled: false,
+  });
+
+  const pendingInboxCount = statusData?.inbox_items?.length ?? 0;
+
+  // --- DATA AGGREGATION (Decimal / BigInt cents only) ---
 
   const totalSpent = budgetSummary?.total_spent ?? "0.00";
-  const totalIncome = budgetSummary?.total_income ?? "0.00";
-  const budgetAmount = budgetSummary?.total_planned ?? "0.00";
+  const totalPlanned = budgetSummary?.total_planned ?? "0.00";
   const netCashFlow = budgetSummary?.net_cash_flow ?? "0.00";
+
+  const activeOnBudgetAccounts = accounts.filter(
+    (a) => a.is_active !== false && a.is_on_budget !== false
+  );
+  const hasOnBudgetAccounts = activeOnBudgetAccounts.length > 0;
+  const onBudgetBalance = hasOnBudgetAccounts
+    ? addMoney(...activeOnBudgetAccounts.map((a) => a.current_balance ?? "0.00"))
+    : netCashFlow;
+
+  // Split formatted hero figure into integer and decimal parts (e.g., "1 420" + ",50")
+  const formattedHero = formatDecimalLocale(onBudgetBalance, locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const decimalSep = locale.startsWith("pl") ? "," : ".";
+  const sepIdx = formattedHero.lastIndexOf(decimalSep);
+  const heroWhole = sepIdx >= 0 ? formattedHero.slice(0, sepIdx) : formattedHero;
+  const heroFrac = sepIdx >= 0 ? formattedHero.slice(sepIdx) : "";
+
+  const plannedCents = toCents(totalPlanned);
+  const spentCents = toCents(totalSpent);
+  const spentPct =
+    plannedCents > 0n
+      ? Math.min(100, Math.round((Number(spentCents) / Number(plannedCents)) * 100))
+      : 0;
+
+  const formattedAccountsTotal = formatDecimalLocale(onBudgetBalance, locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+    currency: "PLN",
+  });
+  const formattedSpent = formatDecimalLocale(totalSpent, locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+    currency: "PLN",
+  });
 
   // Pie Chart Data
   const pieData = (budgetSummary?.categories ?? [])
-    .filter(c => toCents(c.spent) > 0n)
-    .map(c => {
-      const cat = categories.find(cat => cat.id === c.category_id);
+    .filter((c) => toCents(c.spent) > 0n)
+    .map((c) => {
+      const cat = categories.find((item) => item.id === c.category_id);
       const displayName = getCategoryDisplayName(cat ?? c.category_name);
       return {
         name: displayName,
@@ -79,32 +133,42 @@ export function Dashboard() {
 
   // Top Envelopes Data
   const envelopes = (budgetSummary?.categories ?? [])
-    .filter(c => toCents(c.planned) > 0n)
-    .map(c => {
-      const cat = categories.find(cat => cat.id === c.category_id);
+    .filter((c) => toCents(c.planned) > 0n)
+    .map((c) => {
+      const cat = categories.find((item) => item.id === c.category_id);
       const displayName = getCategoryDisplayName(cat ?? c.category_name);
       return {
         id: c.category_id,
         name: displayName,
         spent: c.spent,
         limit: c.planned,
-        color: cat?.color ?? "#3b82f6",
+        color: cat?.color ?? "#5548b8",
         icon: cat?.icon ?? "coins",
       };
     })
-    .sort((a, b) => (toChartNumber(b.spent) / toChartNumber(b.limit)) - (toChartNumber(a.spent) / toChartNumber(a.limit)))
-    .slice(0, 3);
+    .sort(
+      (a, b) =>
+        toChartNumber(b.spent) / toChartNumber(b.limit) -
+        toChartNumber(a.spent) / toChartNumber(a.limit)
+    )
+    .slice(0, 4);
 
   const selectedAccount = accounts.find((a) => a.id === selectedAccountId);
   const filteredTransactions = selectedAccountId
-    ? transactions.filter((t) => t.account_id === selectedAccountId || (t.type === "transfer" && t.transfer_id === selectedAccountId))
+    ? transactions.filter(
+        (tx) =>
+          tx.account_id === selectedAccountId ||
+          (tx.type === "transfer" && tx.transfer_id === selectedAccountId)
+      )
     : transactions;
 
-  const isInitialLoading = (isCategoriesLoading && categories.length === 0) || (isBudgetLoading && !budgetSummary);
+  const isInitialLoading =
+    (isCategoriesLoading && categories.length === 0) ||
+    (isBudgetLoading && !budgetSummary);
 
   if (isInitialLoading) {
     return (
-      <div className="flex h-[calc(100vh-4rem)] items-center justify-center">
+      <div className="flex h-[calc(100vh-8rem)] items-center justify-center">
         <div className="flex flex-col items-center gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm font-medium text-muted-foreground animate-pulse">
@@ -115,41 +179,146 @@ export function Dashboard() {
     );
   }
 
+  const quickActions = [
+    {
+      key: "scan",
+      label: t("dashboard.hero.action_scan"),
+      icon: ScanLine,
+      onClick: () => setQuickEntryOpen(true),
+    },
+    {
+      key: "import",
+      label: t("dashboard.hero.action_import"),
+      icon: Upload,
+      onClick: () => navigate("/transactions"),
+    },
+    {
+      key: "expense",
+      label: t("dashboard.hero.action_expense"),
+      icon: PenLine,
+      onClick: () => openAddTransaction(),
+    },
+    {
+      key: "accounts",
+      label: t("dashboard.hero.action_accounts"),
+      icon: Landmark,
+      onClick: () => navigate("/accounts"),
+    },
+  ];
+
   return (
-    <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8">
-      {/* Header & Quick Actions */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-black tracking-tight">{capitalizedMonth} {curYear}</h1>
-          <p className="text-muted-foreground font-medium">{t("dashboard.header.month_subtitle")}</p>
-        </div>
-        {isMobile ? null : < div className="flex items-center gap-2">
-          <Button
-            onClick={() => setQuickEntryOpen(true)}
-            className="rounded-full font-bold shadow-lg shadow-primary/20 h-11 px-6 transition-all active:scale-95"
-          >
-            <Plus className="mr-2 size-4" /> {t("dashboard.header.add_transaction")}
-          </Button>
-        </div>}
-      </div>
+    <div className="px-4 pt-2 pb-6 md:px-7 max-w-6xl mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-6 lg:gap-7 items-start">
+        {/* Left Column: Hero, Quick Actions, Pacing, Exceptions, Spending Pie, Recent Activity */}
+        <div className="space-y-6">
+          {/* Hero — Safe to Spend (frameless, centered on mobile, left-aligned on desktop) */}
+          <section className="text-center lg:text-left pt-1">
+            <p className="text-[13.5px] font-medium text-muted-foreground">
+              {t("dashboard.hero.safe_to_spend")}
+            </p>
+            <div className="font-money text-[44px] sm:text-[52px] font-extrabold tracking-[-0.035em] leading-[1.08] text-foreground mt-1 mb-2.5">
+              <span>{heroWhole}</span>
+              {heroFrac && (
+                <span className="text-[0.58em] font-bold tracking-[-0.02em]">
+                  {heroFrac}
+                </span>
+              )}
+              <span className="text-[20px] sm:text-[22px] font-semibold text-muted-foreground ml-1.5">
+                {t("common.currency")}
+              </span>
+            </div>
 
-      {/* Row 1: Summary */}
-      <BudgetSummaryCard
-        remaining={netCashFlow}
-        planned={budgetAmount}
-        spent={totalSpent}
-        income={totalIncome}
-        onAddTransaction={() => setQuickEntryOpen(true)}
-      />
+            <span className="inline-flex items-center rounded-full border border-[var(--glass-edge)] bg-[var(--glass)] px-3 py-1 text-xs font-medium text-muted-foreground font-money">
+              {hasOnBudgetAccounts
+                ? t("dashboard.hero.meta_accounts_spent", {
+                    accounts: formattedAccountsTotal,
+                    spent: formattedSpent,
+                  })
+                : t("dashboard.hero.meta_net_spent", {
+                    net: formattedAccountsTotal,
+                    spent: formattedSpent,
+                  })}
+            </span>
 
-      {/* Main Grid: Left Column (Charts, Transactions) & Right Column (Accounts Sidebar) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <div className="lg:col-span-2 space-y-8">
-          {/* Charts & Envelopes */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <SpendingPieChart data={pieData} isLoading={isBudgetLoading} />
-            <TopEnvelopesCard envelopes={envelopes} isLoading={isBudgetLoading} />
-          </div>
+            {/* 4 Round Quick Actions */}
+            <div className="grid grid-cols-4 gap-2 mt-5 mb-4 max-w-[380px] mx-auto lg:mx-0">
+              {quickActions.map((action) => (
+                <button
+                  key={action.key}
+                  type="button"
+                  onClick={action.onClick}
+                  className="flex flex-col items-center gap-1.5 text-xs font-semibold text-foreground cursor-pointer group"
+                >
+                  <span className="size-[52px] rounded-full grid place-items-center bg-[var(--glass)] border border-[var(--glass-edge)] shadow-[var(--shadow)] text-primary transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+                    <action.icon className="size-5" strokeWidth={1.75} />
+                  </span>
+                  <span>{action.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Pacing Bar Card */}
+            <div className="glass-card p-4 text-left">
+              <div className="flex items-center justify-between text-xs text-muted-foreground font-money mb-2.5">
+                <span className="font-medium text-foreground">
+                  {t("dashboard.hero.pace_spent", { pct: spentPct })}
+                </span>
+                <span>
+                  {t("dashboard.hero.pace_day", {
+                    day: dayOfMonth,
+                    total: daysInMonth,
+                  })}
+                </span>
+              </div>
+              <div
+                role="img"
+                aria-label={t("dashboard.hero.pace_aria", {
+                  pct: spentPct,
+                  day: dayOfMonth,
+                  total: daysInMonth,
+                })}
+                className="relative h-[7px] rounded-full bg-[var(--track)]"
+              >
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-brand-grad transition-all duration-300"
+                  style={{ width: `${spentPct}%` }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-[3px] w-[3px] h-[13px] rounded-full bg-foreground"
+                  style={{ left: `calc(${dayProgressPct}% - 1.5px)` }}
+                />
+              </div>
+            </div>
+
+            {/* Inbox Exceptions Strip (only visible when > 0) */}
+            {pendingInboxCount > 0 && (
+              <button
+                type="button"
+                onClick={() => navigate("/inbox")}
+                className="mt-3 w-full flex items-center gap-3 px-4 py-3 rounded-[18px] bg-accent border border-[var(--glass-edge)] text-left font-semibold text-sm text-foreground hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <Inbox
+                  className="size-[19px] text-primary shrink-0"
+                  strokeWidth={1.75}
+                />
+                <span className="flex-1">
+                  {pendingInboxCount === 1
+                    ? t("dashboard.hero.exceptions_one")
+                    : t("dashboard.hero.exceptions_many", {
+                        count: pendingInboxCount,
+                      })}
+                </span>
+                <ChevronRight
+                  className="size-4 text-muted-foreground shrink-0"
+                  strokeWidth={1.75}
+                />
+              </button>
+            )}
+          </section>
+
+          {/* Spending Pie Chart */}
+          <SpendingPieChart data={pieData} isLoading={isBudgetLoading} />
 
           {/* Recent Transactions */}
           <RecentTransactionsList
@@ -162,11 +331,15 @@ export function Dashboard() {
           />
         </div>
 
-        <div className="lg:col-span-1 space-y-8">
+        {/* Right Column: Top Envelopes & Accounts */}
+        <div className="space-y-6">
+          <TopEnvelopesCard envelopes={envelopes} isLoading={isBudgetLoading} />
           <AccountsWidget
             accounts={accounts}
             selectedAccountId={selectedAccountId}
-            onSelectAccount={(id) => setSelectedAccountId((prev) => (prev === id ? null : id))}
+            onSelectAccount={(id) =>
+              setSelectedAccountId((prev) => (prev === id ? null : id))
+            }
             onClearFilter={() => setSelectedAccountId(null)}
             isLoading={isAccountsLoading}
           />

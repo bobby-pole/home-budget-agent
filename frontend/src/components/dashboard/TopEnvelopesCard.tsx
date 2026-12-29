@@ -26,17 +26,17 @@ interface TopEnvelopesCardProps {
 export function TopEnvelopesCard({ envelopes, isLoading }: TopEnvelopesCardProps) {
   if (isLoading) {
     return (
-      <Card className="rounded-[32px] border border-border/50 shadow-sm h-full bg-card animate-pulse" />
+      <Card className="glass-card h-full animate-pulse min-h-[240px]" />
     );
   }
 
   return (
-    <Card className="rounded-[32px] border border-border/50 shadow-sm bg-card overflow-hidden h-full">
+    <Card className="glass-card overflow-hidden h-full">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-lg font-bold">{t("dashboard.top_envelopes.title")}</CardTitle>
-        <Button variant="ghost" size="sm" asChild className="text-primary font-bold rounded-full">
+        <CardTitle className="font-display text-lg font-bold tracking-tight">{t("dashboard.top_envelopes.title")}</CardTitle>
+        <Button variant="ghost" size="sm" asChild className="text-primary font-semibold rounded-full">
           <Link to="/budget">
-            {t("dashboard.top_envelopes.see_all")} <ArrowRight className="ml-1 size-4" />
+            {t("dashboard.top_envelopes.see_all")} <ArrowRight className="ml-1 size-4" strokeWidth={1.75} />
           </Link>
         </Button>
       </CardHeader>
@@ -70,8 +70,8 @@ export function TopEnvelopesCard({ envelopes, isLoading }: TopEnvelopesCardProps
                           {env.name}
                         </span>
                         <span className={cn(
-                          "text-xs font-bold tracking-tight",
-                          remainingCents < 0n ? "text-destructive font-black animate-pulse" : "text-muted-foreground"
+                          "text-xs font-medium tracking-tight font-money",
+                          remainingCents < 0n ? "text-destructive font-semibold" : "text-muted-foreground"
                         )}>
                           {t("dashboard.top_envelopes.remaining_prefix")} {formatDecimalLocale(remainingStr, getIntlLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {t("common.currency")}
                         </span>
@@ -80,10 +80,10 @@ export function TopEnvelopesCard({ envelopes, isLoading }: TopEnvelopesCardProps
 
                     {/* Spent & Limit */}
                     <div className="flex flex-col items-end text-right">
-                      <span className="text-base font-black tracking-tight">
+                      <span className="text-[15px] font-bold font-money tracking-tight text-foreground">
                         {formatDecimalLocale(env.spent, getIntlLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {t("common.currency")}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-black uppercase tracking-widest opacity-70">
+                      <span className="text-[11px] text-muted-foreground font-money">
                         {t("dashboard.top_envelopes.limit_prefix")} {formatDecimalLocale(env.limit, getIntlLocale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
                       </span>
                     </div>
@@ -94,9 +94,9 @@ export function TopEnvelopesCard({ envelopes, isLoading }: TopEnvelopesCardProps
                   <div className="w-full">
                     <Progress 
                       value={percentage} 
-                      className="h-1.5 bg-muted/50" 
+                      className="h-[7px] bg-[var(--track)]" 
                       indicatorClassName={cn(
-                        isOverLimit ? "bg-destructive animate-pulse" : "bg-[var(--indicator-color)]"
+                        isOverLimit ? "bg-destructive" : "bg-[var(--indicator-color)]"
                       )}
                       style={{ "--indicator-color": !isOverLimit ? env.color : undefined } as React.CSSProperties}
                     />

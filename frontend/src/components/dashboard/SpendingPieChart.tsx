@@ -27,7 +27,7 @@ export function SpendingPieChart({ data, isLoading }: SpendingPieChartProps) {
 
   if (isLoading) {
     return (
-      <Card className="rounded-[32px] border border-border/50 shadow-sm h-[400px] flex items-center justify-center bg-card">
+      <Card className="glass-card h-[360px] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
       </Card>
     );
@@ -113,14 +113,14 @@ export function SpendingPieChart({ data, isLoading }: SpendingPieChartProps) {
   };
 
   return (
-    <Card className="rounded-[32px] border border-border/50 shadow-sm bg-card overflow-hidden flex flex-col h-full">
+    <Card className="glass-card overflow-hidden flex flex-col h-full">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <div>
-          <CardTitle className="text-lg font-bold">{t("dashboard.spending_pie.title")}</CardTitle>
+          <CardTitle className="font-display text-lg font-bold tracking-tight">{t("dashboard.spending_pie.title")}</CardTitle>
           <p className="text-xs text-muted-foreground font-medium">{t("dashboard.spending_pie.subtitle")}</p>
         </div>
         <Link to="/budget">
-          <Button variant="ghost" size="sm" className="bg-primary/5 text-primary font-bold rounded-full px-4">
+          <Button variant="ghost" size="sm" className="bg-accent text-primary font-semibold rounded-full px-3.5">
             {t("dashboard.spending_pie.details_button")}
           </Button>
         </Link>
@@ -164,12 +164,12 @@ export function SpendingPieChart({ data, isLoading }: SpendingPieChartProps) {
                   </PieChart>
                 </ResponsiveContainer>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="text-xl font-black tracking-tighter">
+                  <span className="font-money text-xl font-extrabold tracking-tight text-foreground">
                     {activeTotal.toLocaleString(getIntlLocale(), {
                       maximumFractionDigits: 0,
                     })}
                   </span>
-                  <span className="text-[10px] text-muted-foreground/60 font-bold uppercase tracking-widest">{t("dashboard.spending_pie.center_label")}</span>
+                  <span className="text-[11px] text-muted-foreground font-medium">{t("dashboard.spending_pie.center_label")}</span>
                 </div>
               </>
             ) : (
@@ -192,7 +192,7 @@ export function SpendingPieChart({ data, isLoading }: SpendingPieChartProps) {
                   <div className="size-2 rounded-full shrink-0 transition-transform group-hover:scale-125" style={{ backgroundColor: item.color }} />
                   <span className="truncate text-muted-foreground group-hover:text-foreground transition-colors">{item.name}</span>
                 </div>
-                <span className="text-foreground shrink-0 font-black">{item.percentage}%</span>
+                <span className="text-foreground shrink-0 font-money font-bold">{item.percentage}%</span>
               </button>
             ))}
           </div>

@@ -167,22 +167,20 @@ export function TransactionsPage() {
   };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <Receipt className="h-6 w-6 text-primary" />
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">{t("transactions.page_title")}</h1>
+    <div className="px-4 pt-1 pb-6 md:px-7 max-w-6xl mx-auto space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+          <Receipt className="h-4 w-4 text-primary" strokeWidth={1.75} />
+          <span className="font-medium">{t("transactions.page_title")}</span>
         </div>
 
         <div className="flex items-center gap-2">
           {!isMobile && (
             <Button
               onClick={() => setQuickEntryOpen(true)}
-              className="rounded-full font-bold shadow-lg shadow-primary/20 h-10 px-6 transition-all active:scale-95 mr-2"
+              className="rounded-full font-semibold bg-brand-grad h-9 px-5 transition-all active:scale-95"
             >
-              <Plus className="mr-2 size-4" /> {t("dashboard.header.add_transaction")}
+              <Plus className="mr-1.5 size-4" strokeWidth={2} /> {t("dashboard.header.add_transaction")}
             </Button>
           )}
           <input
@@ -195,7 +193,7 @@ export function TransactionsPage() {
           <Button 
             variant="outline" 
             className={cn(
-              "gap-2 border-dashed",
+              "gap-2 rounded-full border-dashed",
               isDemo ? "opacity-50 cursor-not-allowed" : "border-primary/50 hover:border-primary"
             )}
             onClick={() => {
@@ -208,13 +206,13 @@ export function TransactionsPage() {
             {importMutation.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Upload className="h-4 w-4" />
+              <Upload className="h-4 w-4" strokeWidth={1.75} />
             )}
             {t("transactions.import_button")}
           </Button>
           
-          <Button variant="ghost" size="icon" className="text-muted-foreground" title="Eksportuj dane">
-            <FileText className="h-4 w-4" />
+          <Button variant="ghost" size="icon" className="text-muted-foreground rounded-full" title="Eksportuj dane">
+            <FileText className="h-4 w-4" strokeWidth={1.75} />
           </Button>
         </div>
       </div>
