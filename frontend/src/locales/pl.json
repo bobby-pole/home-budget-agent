@@ -102,11 +102,41 @@
   },
   "nav": {
     "route_titles": {
-      "dashboard": "Dashboard",
+      "dashboard": "Pulpit",
       "budget": "Budżet",
-      "transactions": "Transakcje",
-      "inbox": "Skrzynka odbiorcza",
-      "settings": "Ustawienia"
+      "transactions": "Historia",
+      "inbox": "Inbox",
+      "accounts": "Konta",
+      "settings": "Ustawienia",
+      "more": "Więcej"
+    },
+    "items": {
+      "dashboard": "Pulpit",
+      "budget": "Budżet",
+      "transactions": "Historia",
+      "inbox": "Inbox",
+      "accounts": "Konta"
+    },
+    "fab": {
+      "add_expense": "Dodaj wydatek"
+    },
+    "budget_switcher": {
+      "aria_label": "Przełącz budżet",
+      "default_name": "Nasz dom"
+    },
+    "more_sheet": {
+      "title": "Więcej",
+      "aria_label": "Więcej opcji",
+      "accounts": "Konta",
+      "accounts_desc": "Salda i gotówka",
+      "scan": "Zeskanuj paragon",
+      "scan_desc": "Gdy sklep nie ma integracji",
+      "import": "Importuj wyciąg",
+      "import_desc": "Plik CSV z banku",
+      "profile": "Profil",
+      "settings": "Ustawienia",
+      "settings_desc": "Kategorie, połączenia, wygląd",
+      "logout": "Wyloguj"
     },
     "user_menu": {
       "profile": "Profil",
@@ -1056,8 +1086,8 @@
     "error_rename_budget": "Nie udało się zmienić nazwy budżetu"
   },
   "sidebar": {
-    "smart_budget": "Smart Budget",
-    "personal_finance": "Finanse Osobiste"
+    "smart_budget": "Rachownik",
+    "personal_finance": "Budżet domowy"
   },
   "header": {
     "smart_budget_ai": "Smart Budget AI",

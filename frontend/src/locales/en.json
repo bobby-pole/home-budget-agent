@@ -104,9 +104,39 @@
     "route_titles": {
       "dashboard": "Dashboard",
       "budget": "Budget",
-      "transactions": "Transactions",
+      "transactions": "History",
       "inbox": "Inbox",
-      "settings": "Settings"
+      "accounts": "Accounts",
+      "settings": "Settings",
+      "more": "More"
+    },
+    "items": {
+      "dashboard": "Dashboard",
+      "budget": "Budget",
+      "transactions": "History",
+      "inbox": "Inbox",
+      "accounts": "Accounts"
+    },
+    "fab": {
+      "add_expense": "Add expense"
+    },
+    "budget_switcher": {
+      "aria_label": "Switch budget",
+      "default_name": "Household"
+    },
+    "more_sheet": {
+      "title": "More",
+      "aria_label": "More options",
+      "accounts": "Accounts",
+      "accounts_desc": "Balances and cash",
+      "scan": "Scan receipt",
+      "scan_desc": "When a store has no integration",
+      "import": "Import statement",
+      "import_desc": "Bank CSV file",
+      "profile": "Profile",
+      "settings": "Settings",
+      "settings_desc": "Categories, connections, appearance",
+      "logout": "Log out"
     },
     "user_menu": {
       "profile": "Profile",
@@ -1056,8 +1086,8 @@
     "error_rename_budget": "Failed to rename budget"
   },
   "sidebar": {
-    "smart_budget": "Smart Budget",
-    "personal_finance": "Personal Finance"
+    "smart_budget": "Rachownik",
+    "personal_finance": "Household Budget"
   },
   "header": {
     "smart_budget_ai": "Smart Budget AI",

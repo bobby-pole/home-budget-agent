@@ -1,20 +1,22 @@
-import { render, screen } from "../../__tests__/test-utils"
-import { describe, it, expect } from "vitest"
-import { BottomNav } from "../BottomNav"
-import { MemoryRouter } from "react-router-dom"
+import { render, screen } from "../../__tests__/test-utils";
+import { describe, it, expect } from "vitest";
+import { BottomNav } from "../BottomNav";
+import { MemoryRouter } from "react-router-dom";
 
 describe("BottomNav", () => {
-  it("should render mobile navigation items", () => {
+  it("should render localized v5 mobile navigation items and smart FAB", () => {
     render(
       <MemoryRouter>
         <BottomNav />
       </MemoryRouter>
     );
-    
-    expect(screen.getByText("Dash")).toBeInTheDocument();
-    expect(screen.getByText("Budget")).toBeInTheDocument();
+
+    expect(screen.getByText("Pulpit")).toBeInTheDocument();
+    expect(screen.getByText("Budżet")).toBeInTheDocument();
+    expect(screen.getByText("Historia")).toBeInTheDocument();
     expect(screen.getByText("Inbox")).toBeInTheDocument();
-    expect(screen.getByText("More")).toBeInTheDocument();
-    // Settings has been moved to user dropdown menu
+    expect(
+      screen.getByRole("button", { name: "Dodaj wydatek" })
+    ).toBeInTheDocument();
   });
 });

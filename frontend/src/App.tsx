@@ -25,14 +25,14 @@ function ProtectedLayout({ children }: { children: ReactNode }) {
   if (!token) return <Navigate to="/login" replace />;
 
   return (
-    <SidebarProvider style={{ '--sidebar-width-icon': '4rem' } as CSSProperties}>
-      <div className="flex min-h-screen w-full">
+    <SidebarProvider style={{ "--sidebar-width-icon": "4.25rem" } as CSSProperties}>
+      <div className="app-ambient-bg flex min-h-screen w-full">
         <AppSidebar />
-        <SidebarInset>
-          <div className="flex flex-col flex-1 h-full relative">
+        <SidebarInset className="bg-transparent">
+          <div className="flex flex-col flex-1 min-h-screen relative">
             {isDemo && <DemoBanner />}
             <DashboardHeader />
-            <main className="flex-1 pb-20 md:pb-6 overflow-y-auto">
+            <main className="flex-1 pb-32 md:pb-10 overflow-y-auto">
               {children}
             </main>
             <BottomNav />
@@ -131,7 +131,13 @@ function App() {
         <AuthProvider>
           <div className="min-h-screen bg-background font-sans antialiased">
             <AppRoutes />
-            <Toaster position="top-right" richColors />
+            <Toaster
+              position="top-right"
+              richColors
+              toastOptions={{
+                className: "glass-toast text-foreground",
+              }}
+            />
           </div>
         </AuthProvider>
       </ThemeProvider>
