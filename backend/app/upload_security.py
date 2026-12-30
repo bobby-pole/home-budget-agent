@@ -187,7 +187,7 @@ def validate_uploaded_document(
     if detected is None:
         raise UploadValidationError(
             "INVALID_FILE_SIGNATURE",
-            "Nieobsługiwany lub uszkodzony plik. Dozwolone formaty: JPG, PNG, WebP, PDF, e-Paragon JSON.",
+            "Unsupported or corrupted file. Allowed formats: JPG, PNG, WebP, PDF, e-Paragon JSON.",
             status_code=400,
         )
 
@@ -323,9 +323,14 @@ def check_upload_rate_limit(
         ).one()
     )
     if recent_doc_jobs >= max_in_window:
+        window_label = (
+            f"{window_seconds // 60} min"
+            if window_seconds >= 60
+            else f"{window_seconds} s"
+        )
         raise UploadRateLimitError(
             "UPLOAD_RATE_LIMITED",
-            f"Upload rate limit exceeded ({max_in_window} documents per {window_seconds // 60} min). Try again shortly.",
+            f"Upload rate limit exceeded ({max_in_window} documents per {window_label}). Try again shortly.",
             retry_after_seconds=min(300, window_seconds),
         )
 
