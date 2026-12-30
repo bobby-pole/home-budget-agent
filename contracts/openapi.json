@@ -5129,6 +5129,21 @@
           "name": {
             "type": "string",
             "title": "Name"
+          },
+          "budget_mode": {
+            "$ref": "#/components/schemas/BudgetMode",
+            "default": "full"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
           }
         },
         "type": "object",
@@ -5183,17 +5198,50 @@
         ],
         "title": "BudgetMemberRead"
       },
+      "BudgetMode": {
+        "type": "string",
+        "enum": [
+          "full",
+          "bills_only"
+        ],
+        "title": "BudgetMode"
+      },
       "BudgetUpdate": {
         "properties": {
           "name": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Name"
+          },
+          "budget_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BudgetMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
           }
         },
         "type": "object",
-        "required": [
-          "name"
-        ],
         "title": "BudgetUpdate"
       },
       "CategoryBudgetSummaryItem": {
@@ -7765,6 +7813,15 @@
           "role": {
             "type": "string",
             "title": "Role"
+          },
+          "budget_mode": {
+            "$ref": "#/components/schemas/BudgetMode",
+            "default": "full"
+          },
+          "icon": {
+            "type": "string",
+            "title": "Icon",
+            "default": "home"
           }
         },
         "type": "object",

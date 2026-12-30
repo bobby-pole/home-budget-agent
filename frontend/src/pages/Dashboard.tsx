@@ -15,6 +15,8 @@ import { SpendingPieChart } from "@/components/dashboard/SpendingPieChart";
 import { TopEnvelopesCard } from "@/components/dashboard/TopEnvelopesCard";
 import { RecentTransactionsList } from "@/components/dashboard/RecentTransactionsList";
 import { AccountsWidget } from "@/components/dashboard/AccountsWidget";
+import { BudgetIcon } from "@/components/BudgetIcon";
+import { useActiveBudget } from "@/hooks/use-active-budget";
 import { useTransactionActions } from "@/hooks/use-transaction-actions";
 import { getCategoryDisplayName } from "@/lib/constants";
 import { t } from "@/lib/i18n";
@@ -28,6 +30,7 @@ import {
 
 export function Dashboard() {
   const navigate = useNavigate();
+  const { secondaryBudgets, switchBudget } = useActiveBudget();
   const { setQuickEntryOpen, openAddTransaction, renderModals } =
     useTransactionActions();
 
@@ -331,8 +334,59 @@ export function Dashboard() {
           />
         </div>
 
-        {/* Right Column: Top Envelopes & Accounts */}
+        {/* Right Column: Secondary Budgets Overview (if any), Top Envelopes & Accounts */}
         <div className="space-y-6">
+          {secondaryBudgets.length > 0 && (
+            <section className="glass-card p-4">
+              <h2 className="font-display text-base font-bold tracking-tight text-foreground mb-3">
+                {t("dashboard.secondary_budgets.title")}
+              </h2>
+              <div className="space-y-2">
+                {secondaryBudgets.map((b) => {
+                  const isBills = b.budget_mode === "bills_only";
+                  return (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        switchBudget(b.id);
+                        if (isBills) {
+                          navigate("/transactions");
+                        }
+                      }}
+                      className="w-full flex items-center justify-between gap-3 rounded-2xl p-2.5 text-left hover:bg-muted/60 transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={
+                            isBills
+                              ? "size-10 rounded-full grid place-items-center bg-[var(--budget-mama)]/15 text-[var(--budget-mama)] shrink-0"
+                              : "size-10 rounded-full grid place-items-center bg-accent text-primary shrink-0"
+                          }
+                        >
+                          <BudgetIcon name={b.icon} className="size-5" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-foreground truncate">
+                            {b.name}
+                          </div>
+                          <div className="text-xs text-muted-foreground">
+                            {isBills
+                              ? t("profile.mode_badge_bills_only")
+                              : t("profile.mode_badge_full")}
+                          </div>
+                        </div>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary shrink-0">
+                        {t("dashboard.secondary_budgets.switch_hint")}
+                        <ChevronRight className="size-3.5" strokeWidth={1.75} />
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          )}
           <TopEnvelopesCard envelopes={envelopes} isLoading={isBudgetLoading} />
           <AccountsWidget
             accounts={accounts}

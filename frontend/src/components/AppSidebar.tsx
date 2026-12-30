@@ -12,6 +12,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { api } from "@/lib/api";
+import { useActiveBudget } from "@/hooks/use-active-budget";
 import { cn } from "@/lib/utils";
 import { Link, useLocation } from "react-router-dom";
 import {
@@ -66,7 +67,12 @@ export function AppSidebar() {
   const pathname = location.pathname;
   const { state } = useSidebar();
   const isCollapsed = state === "collapsed";
+  const { isBillsOnly } = useActiveBudget();
   const queryClient = useQueryClient();
+
+  const visibleNavItems = isBillsOnly
+    ? mainNavItems.filter((item) => item.key === "transactions")
+    : mainNavItems;
 
   const { data: statusData } = useQuery({
     queryKey: ["status"],
@@ -146,7 +152,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
-              {mainNavItems.map((item) => {
+              {visibleNavItems.map((item) => {
                 const isActive =
                   pathname === item.href ||
                   pathname.startsWith(`${item.href}/`);

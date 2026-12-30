@@ -202,8 +202,8 @@
   --sidebar-ring: var(--ring);
 }
 
-/* Secondary bills_only budget theme override (Mama — turquoise accent & glows) */
-[data-budget="mama"] {
+/* Secondary bills_only budget theme override (turquoise accent & glows) */
+[data-budget-mode="bills_only"] {
   --primary: #0f8a72;
   --primary-foreground: #ffffff;
   --accent: rgb(15 138 114 / 0.12);
@@ -213,8 +213,8 @@
   --glow-2: rgb(120 104 220 / 0.08);
 }
 
-.dark[data-budget="mama"],
-.dark [data-budget="mama"] {
+.dark[data-budget-mode="bills_only"],
+.dark [data-budget-mode="bills_only"] {
   --primary: #43c9ab;
   --primary-foreground: #0c1f1b;
   --accent: rgb(67 201 171 / 0.17);

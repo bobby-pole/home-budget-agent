@@ -14,7 +14,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
 import { Trash2, UserPlus, CheckCircle, Shield, Plus, Pencil } from "lucide-react";
-import type { BudgetMemberCreate, UserBudgetRead } from "@/client";
+import { BudgetIcon, BUDGET_ICON_KEYS } from "@/components/BudgetIcon";
+import type { BudgetMemberCreate, BudgetMode, UserBudgetRead } from "@/client";
 import { cn } from "@/lib/utils";
 
 const passwordSchema = z.object({
@@ -35,11 +36,13 @@ const inviteSchema = z.object({
 
 type InviteFormValues = z.infer<typeof inviteSchema>;
 
-const budgetNameSchema = z.object({
+const budgetFormSchema = z.object({
   name: z.string().min(1, t("profile.budget_name_required")),
+  budget_mode: z.enum(["full", "bills_only"]),
+  icon: z.string().min(1),
 });
 
-type BudgetNameFormValues = z.infer<typeof budgetNameSchema>;
+type BudgetFormValues = z.infer<typeof budgetFormSchema>;
 
 export function ProfilePage() {
   const { user, activeBudgetId, switchBudget, updateUser, isDemo } = useAuth();
@@ -48,7 +51,7 @@ export function ProfilePage() {
   const [budgetToDelete, setBudgetToDelete] = useState<number | null>(null);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [isCreateBudgetModalOpen, setIsCreateBudgetModalOpen] = useState(false);
-  const [budgetToRename, setBudgetToRename] = useState<{id: number, name: string} | null>(null);
+  const [budgetToEdit, setBudgetToEdit] = useState<UserBudgetRead | null>(null);
 
   const { data: budgets = [], isLoading } = useQuery({
     queryKey: ["my-budgets"],
@@ -119,37 +122,37 @@ export function ProfilePage() {
   });
 
   // Create Budget
-  const createBudgetForm = useForm<BudgetNameFormValues>({
-    resolver: zodResolver(budgetNameSchema),
-    defaultValues: { name: "" },
+  const createBudgetForm = useForm<BudgetFormValues>({
+    resolver: zodResolver(budgetFormSchema),
+    defaultValues: { name: "", budget_mode: "full", icon: "home" },
   });
 
   const createBudgetMutation = useMutation({
-    mutationFn: (values: BudgetNameFormValues) => api.createBudget(values),
+    mutationFn: (values: BudgetFormValues) => api.createBudget(values),
     onSuccess: () => {
       toast.success(t("profile.success_create_budget"));
       setIsCreateBudgetModalOpen(false);
-      createBudgetForm.reset();
+      createBudgetForm.reset({ name: "", budget_mode: "full", icon: "home" });
       queryClient.invalidateQueries({ queryKey: ["my-budgets"] });
     },
     onError: () => toast.error(t("profile.error_create_budget")),
   });
 
-  // Rename Budget
-  const renameBudgetForm = useForm<BudgetNameFormValues>({
-    resolver: zodResolver(budgetNameSchema),
-    defaultValues: { name: "" },
+  // Edit Budget (name, mode, icon)
+  const editBudgetForm = useForm<BudgetFormValues>({
+    resolver: zodResolver(budgetFormSchema),
+    defaultValues: { name: "", budget_mode: "full", icon: "home" },
   });
 
-  const renameBudgetMutation = useMutation({
-    mutationFn: (values: BudgetNameFormValues) => {
-      if (!budgetToRename) throw new Error("No budget selected");
-      return api.updateBudget(budgetToRename.id, values);
+  const editBudgetMutation = useMutation({
+    mutationFn: (values: BudgetFormValues) => {
+      if (!budgetToEdit) throw new Error("No budget selected");
+      return api.updateBudget(budgetToEdit.id, values);
     },
     onSuccess: () => {
       toast.success(t("profile.success_rename_budget"));
-      setBudgetToRename(null);
-      renameBudgetForm.reset();
+      setBudgetToEdit(null);
+      editBudgetForm.reset({ name: "", budget_mode: "full", icon: "home" });
       queryClient.invalidateQueries({ queryKey: ["my-budgets"] });
     },
     onError: () => toast.error(t("profile.error_rename_budget")),
@@ -273,18 +276,39 @@ export function ProfilePage() {
                 {budgets.map((b) => {
                   const isActive = b.id === activeBudget?.id;
                   const isDefault = b.id === user?.default_budget_id;
+                  const isBillsMode = b.budget_mode === "bills_only";
                   return (
-                    <div key={b.id} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border rounded-lg ${isActive ? 'bg-muted/50 border-primary' : ''}`}>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-semibold">{b.name}</h4>
-                          {isActive && <span className="flex items-center text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full"><CheckCircle className="w-3 h-3 mr-1"/> {t("profile.active")}</span>}
-                          {isDefault && <span className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full">{t("profile.default")}</span>}
+                    <div key={b.id} className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border rounded-2xl ${isActive ? 'bg-accent/60 border-primary/40' : 'border-border/70'}`}>
+                      <div className="flex items-start gap-3">
+                        <span className={cn(
+                          "size-10 rounded-full grid place-items-center shrink-0 mt-0.5",
+                          isBillsMode
+                            ? "bg-[var(--budget-mama)]/15 text-[var(--budget-mama)]"
+                            : "bg-accent text-primary"
+                        )}>
+                          <BudgetIcon name={b.icon} className="size-5" />
+                        </span>
+                        <div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h4 className="font-semibold">{b.name}</h4>
+                            <span className={cn(
+                              "text-xs px-2 py-0.5 rounded-full font-medium",
+                              isBillsMode
+                                ? "bg-[var(--budget-mama)]/15 text-[var(--budget-mama)]"
+                                : "bg-muted text-muted-foreground"
+                            )}>
+                              {isBillsMode
+                                ? t("profile.mode_badge_bills_only")
+                                : t("profile.mode_badge_full")}
+                            </span>
+                            {isActive && <span className="flex items-center text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full"><CheckCircle className="w-3 h-3 mr-1"/> {t("profile.active")}</span>}
+                            {isDefault && <span className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded-full">{t("profile.default")}</span>}
+                          </div>
+                          <p className="text-sm text-muted-foreground flex items-center mt-1">
+                            <Shield className="w-4 h-4 mr-1" />
+                            {t("profile.role_label")} <span className="capitalize ml-1">{t(`profile.role_${b.role}`)}</span>
+                          </p>
                         </div>
-                        <p className="text-sm text-muted-foreground flex items-center mt-1">
-                          <Shield className="w-4 h-4 mr-1" />
-                          {t("profile.role_label")} <span className="capitalize ml-1">{t(`profile.role_${b.role}`)}</span>
-                        </p>
                       </div>
                       <div className="grid grid-cols-[1fr_auto] sm:flex sm:flex-nowrap items-center gap-2 w-full sm:w-auto mt-2 sm:mt-0">
                         <div className="flex gap-2 w-full">
@@ -321,8 +345,14 @@ export function ProfilePage() {
                               size="icon"
                               onClick={() => {
                                 if (isDemo) return;
-                                setBudgetToRename({ id: b.id, name: b.name });
-                                renameBudgetForm.setValue("name", b.name);
+                                const mode: BudgetMode =
+                                  b.budget_mode === "bills_only" ? "bills_only" : "full";
+                                setBudgetToEdit(b);
+                                editBudgetForm.reset({
+                                  name: b.name,
+                                  budget_mode: mode,
+                                  icon: b.icon ?? (mode === "bills_only" ? "heart" : "home"),
+                                });
                               }}
                               disabled={isDemo}
                               title={isDemo ? t("demo.disabled_in_demo") : undefined}
@@ -465,6 +495,86 @@ export function ProfilePage() {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={createBudgetForm.control}
+                name="budget_mode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("profile.budget_mode_label")}</FormLabel>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(["full", "bills_only"] as const).map((mode) => {
+                        const selected = field.value === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => {
+                              field.onChange(mode);
+                              const currentIcon = createBudgetForm.getValues("icon");
+                              if (mode === "bills_only" && currentIcon === "home") {
+                                createBudgetForm.setValue("icon", "heart");
+                              } else if (mode === "full" && currentIcon === "heart") {
+                                createBudgetForm.setValue("icon", "home");
+                              }
+                            }}
+                            className={cn(
+                              "rounded-2xl border p-3 text-left transition-all cursor-pointer",
+                              selected
+                                ? "border-primary bg-accent text-foreground"
+                                : "border-border hover:bg-muted/60 text-muted-foreground"
+                            )}
+                          >
+                            <div className="text-sm font-semibold text-foreground">
+                              {mode === "full"
+                                ? t("profile.budget_mode_full")
+                                : t("profile.budget_mode_bills_only")}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {mode === "full"
+                                ? t("profile.budget_mode_full_desc")
+                                : t("profile.budget_mode_bills_only_desc")}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={createBudgetForm.control}
+                name="icon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("profile.budget_icon_label")}</FormLabel>
+                    <div className="grid grid-cols-6 gap-2">
+                      {BUDGET_ICON_KEYS.map((iconKey) => {
+                        const selected = field.value === iconKey;
+                        return (
+                          <button
+                            key={iconKey}
+                            type="button"
+                            aria-label={iconKey}
+                            aria-pressed={selected}
+                            onClick={() => field.onChange(iconKey)}
+                            className={cn(
+                              "h-10 rounded-xl border grid place-items-center transition-all cursor-pointer",
+                              selected
+                                ? "border-primary bg-accent text-primary"
+                                : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                            )}
+                          >
+                            <BudgetIcon name={iconKey} className="size-5" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <DialogFooter className="gap-2 sm:gap-0">
                 <Button type="button" variant="outline" onClick={() => setIsCreateBudgetModalOpen(false)}>
                   {t("common.cancel")}
@@ -476,16 +586,16 @@ export function ProfilePage() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={budgetToRename !== null} onOpenChange={(open) => !open && setBudgetToRename(null)}>
+      <Dialog open={budgetToEdit !== null} onOpenChange={(open) => !open && setBudgetToEdit(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{t("profile.rename_budget_title")}</DialogTitle>
-            <DialogDescription>{t("profile.rename_budget_desc")}</DialogDescription>
+            <DialogTitle>{t("profile.edit_budget_title")}</DialogTitle>
+            <DialogDescription>{t("profile.edit_budget_desc")}</DialogDescription>
           </DialogHeader>
-          <Form {...renameBudgetForm}>
-            <form onSubmit={renameBudgetForm.handleSubmit((v) => renameBudgetMutation.mutate(v))} className="space-y-4">
+          <Form {...editBudgetForm}>
+            <form onSubmit={editBudgetForm.handleSubmit((v) => editBudgetMutation.mutate(v))} className="space-y-4">
               <FormField
-                control={renameBudgetForm.control}
+                control={editBudgetForm.control}
                 name="name"
                 render={({ field }) => (
                   <FormItem>
@@ -495,11 +605,83 @@ export function ProfilePage() {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={editBudgetForm.control}
+                name="budget_mode"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("profile.budget_mode_label")}</FormLabel>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {(["full", "bills_only"] as const).map((mode) => {
+                        const selected = field.value === mode;
+                        return (
+                          <button
+                            key={mode}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => field.onChange(mode)}
+                            className={cn(
+                              "rounded-2xl border p-3 text-left transition-all cursor-pointer",
+                              selected
+                                ? "border-primary bg-accent text-foreground"
+                                : "border-border hover:bg-muted/60 text-muted-foreground"
+                            )}
+                          >
+                            <div className="text-sm font-semibold text-foreground">
+                              {mode === "full"
+                                ? t("profile.budget_mode_full")
+                                : t("profile.budget_mode_bills_only")}
+                            </div>
+                            <div className="text-xs text-muted-foreground mt-0.5">
+                              {mode === "full"
+                                ? t("profile.budget_mode_full_desc")
+                                : t("profile.budget_mode_bills_only_desc")}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={editBudgetForm.control}
+                name="icon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("profile.budget_icon_label")}</FormLabel>
+                    <div className="grid grid-cols-6 gap-2">
+                      {BUDGET_ICON_KEYS.map((iconKey) => {
+                        const selected = field.value === iconKey;
+                        return (
+                          <button
+                            key={iconKey}
+                            type="button"
+                            aria-label={iconKey}
+                            aria-pressed={selected}
+                            onClick={() => field.onChange(iconKey)}
+                            className={cn(
+                              "h-10 rounded-xl border grid place-items-center transition-all cursor-pointer",
+                              selected
+                                ? "border-primary bg-accent text-primary"
+                                : "border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                            )}
+                          >
+                            <BudgetIcon name={iconKey} className="size-5" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
               <DialogFooter className="gap-2 sm:gap-0">
-                <Button type="button" variant="outline" onClick={() => setBudgetToRename(null)}>
+                <Button type="button" variant="outline" onClick={() => setBudgetToEdit(null)}>
                   {t("common.cancel")}
                 </Button>
-                <Button type="submit" disabled={isDemo || renameBudgetMutation.isPending}>{t("profile.rename")}</Button>
+                <Button type="submit" disabled={isDemo || editBudgetMutation.isPending}>{t("profile.save_budget")}</Button>
               </DialogFooter>
             </form>
           </Form>

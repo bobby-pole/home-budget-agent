@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/lib/ThemeProvider";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { useActiveBudget } from "@/hooks/use-active-budget";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { BottomNav } from "@/components/BottomNav";
@@ -20,13 +21,31 @@ import { MorePage } from "@/pages/MorePage";
 import { AccountsPage } from "@/pages/AccountsPage";
 import type { ReactNode } from "react";
 
+const BILLS_ONLY_HIDDEN_PREFIXES = ["/dashboard", "/budget", "/inbox", "/accounts"];
+
 function ProtectedLayout({ children }: { children: ReactNode }) {
   const { token, isDemo } = useAuth();
+  const { isBillsOnly } = useActiveBudget();
+  const location = useLocation();
+
   if (!token) return <Navigate to="/login" replace />;
+
+  if (
+    isBillsOnly &&
+    BILLS_ONLY_HIDDEN_PREFIXES.some(
+      (prefix) =>
+        location.pathname === prefix || location.pathname.startsWith(`${prefix}/`)
+    )
+  ) {
+    return <Navigate to="/transactions" replace />;
+  }
 
   return (
     <SidebarProvider style={{ "--sidebar-width-icon": "4.25rem" } as CSSProperties}>
-      <div className="app-ambient-bg flex min-h-screen w-full">
+      <div
+        data-budget-mode={isBillsOnly ? "bills_only" : "full"}
+        className="app-ambient-bg flex min-h-screen w-full"
+      >
         <AppSidebar />
         <SidebarInset className="bg-transparent">
           <div className="flex flex-col flex-1 min-h-screen relative">

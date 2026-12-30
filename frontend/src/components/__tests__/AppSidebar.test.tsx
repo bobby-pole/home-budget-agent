@@ -18,12 +18,18 @@ vi.mock("@/lib/api", () => ({
   },
 }));
 
-vi.mock("@/context/AuthContext", () => ({
-  useAuth: () => ({
+vi.mock("@/context/AuthContext", () => {
+  const value = {
     user: { email: "test@example.com" },
+    activeBudgetId: null,
+    switchBudget: vi.fn(),
     logout: vi.fn(),
-  }),
-}));
+  };
+  return {
+    useAuth: () => value,
+    useOptionalAuth: () => value,
+  };
+});
 
 describe("AppSidebar", () => {
   const renderSidebar = () => {
