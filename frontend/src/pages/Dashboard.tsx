@@ -433,7 +433,7 @@ export function Dashboard() {
                           className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card"
                           style={{
                             backgroundColor: isSec
-                              ? "var(--budget-mama)"
+                              ? "var(--budget-secondary)"
                               : "var(--budget-home)",
                           }}
                         />
@@ -522,7 +522,7 @@ export function Dashboard() {
                         <span
                           className={
                             isBills
-                              ? "size-10 rounded-full grid place-items-center bg-[var(--budget-mama)]/15 text-[var(--budget-mama)] shrink-0"
+                              ? "size-10 rounded-full grid place-items-center bg-[var(--budget-secondary)]/15 text-[var(--budget-secondary)] shrink-0"
                               : "size-10 rounded-full grid place-items-center bg-accent text-primary shrink-0"
                           }
                         >

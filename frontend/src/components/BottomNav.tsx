@@ -92,25 +92,27 @@ export function BottomNav() {
 
   return (
     <>
-      {/* Floating smart FAB (mobile + desktop): expands on hover/focus, tucks aside on scroll down */}
-      <button
-        type="button"
-        onClick={() => setIsQuickEntryOpen(true)}
-        aria-label={fabLabel}
-        className={cn(
-          "group fixed right-4 bottom-[92px] md:right-7 md:bottom-7 z-40",
-          "flex items-center justify-center h-12 min-w-12 rounded-full px-3",
-          "bg-brand-grad shadow-[0_12px_26px_-12px_rgb(0_0_0/0.55)]",
-          "transition-all duration-250 ease-out cursor-pointer",
-          "hover:px-4 focus-visible:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          isFabAway && "translate-x-9 opacity-60 hover:translate-x-0 hover:opacity-100 focus-visible:translate-x-0 focus-visible:opacity-100"
-        )}
-      >
-        <Plus className="size-5 shrink-0" strokeWidth={2} />
-        <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 group-hover:max-w-[160px] group-hover:pl-2 group-focus-visible:max-w-[160px] group-focus-visible:pl-2">
-          {fabLabel}
-        </span>
-      </button>
+      {/* Floating smart FAB (mobile + desktop, full budgets only): expands on hover/focus, tucks aside on scroll down */}
+      {!isBillsOnly && (
+        <button
+          type="button"
+          onClick={() => setIsQuickEntryOpen(true)}
+          aria-label={fabLabel}
+          className={cn(
+            "group fixed right-4 bottom-[92px] md:right-7 md:bottom-7 z-40",
+            "flex items-center justify-center h-12 min-w-12 rounded-full px-3",
+            "bg-brand-grad shadow-[0_12px_26px_-12px_rgb(0_0_0/0.55)]",
+            "transition-all duration-250 ease-out cursor-pointer",
+            "hover:px-4 focus-visible:px-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            isFabAway && "translate-x-9 opacity-60 hover:translate-x-0 hover:opacity-100 focus-visible:translate-x-0 focus-visible:opacity-100"
+          )}
+        >
+          <Plus className="size-5 shrink-0" strokeWidth={2} />
+          <span className="max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold transition-all duration-300 group-hover:max-w-[160px] group-hover:pl-2 group-focus-visible:max-w-[160px] group-focus-visible:pl-2">
+            {fabLabel}
+          </span>
+        </button>
+      )}
 
       {/* Floating smoked-glass bottom navigation bar (mobile only) */}
       <nav

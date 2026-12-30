@@ -182,6 +182,16 @@ class BudgetCreate(SQLModel):
     budget_mode: BudgetMode = BudgetMode.FULL
     icon: Optional[str] = None
 
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Budget name cannot be empty")
+        if len(cleaned) > 100:
+            raise ValueError("Budget name must be at most 100 characters")
+        return cleaned
+
     @field_validator("icon")
     @classmethod
     def validate_icon(cls, v: Optional[str]) -> Optional[str]:
@@ -197,6 +207,18 @@ class BudgetUpdate(SQLModel):
     name: Optional[str] = None
     budget_mode: Optional[BudgetMode] = None
     icon: Optional[str] = None
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Budget name cannot be empty")
+        if len(cleaned) > 100:
+            raise ValueError("Budget name must be at most 100 characters")
+        return cleaned
 
     @field_validator("icon")
     @classmethod

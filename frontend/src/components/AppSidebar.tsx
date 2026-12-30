@@ -139,7 +139,7 @@ export function AppSidebar() {
             isCollapsed ? "justify-center" : "px-2"
           )}
         >
-          <Link to="/dashboard" className="flex items-center gap-2.5 min-w-0">
+          <Link to={isBillsOnly ? "/calendar" : "/dashboard"} className="flex items-center gap-2.5 min-w-0">
             <div className="flex items-center justify-center size-9 rounded-xl bg-brand-grad shrink-0 shadow-sm">
               <Wallet className="size-4.5" strokeWidth={1.75} />
             </div>

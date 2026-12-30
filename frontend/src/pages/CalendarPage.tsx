@@ -436,7 +436,7 @@ export function CalendarPage() {
                 className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card"
                 style={{
                   backgroundColor: isBillsModeBudget
-                    ? "var(--budget-mama)"
+                    ? "var(--budget-secondary)"
                     : "var(--budget-home)",
                 }}
               />
@@ -744,7 +744,7 @@ export function CalendarPage() {
                                   }
                                 : {
                                     backgroundColor: isSec
-                                      ? "var(--budget-mama)"
+                                      ? "var(--budget-secondary)"
                                       : "var(--budget-home)",
                                   }
                             }
@@ -770,7 +770,7 @@ export function CalendarPage() {
               <span className="inline-flex items-center gap-1.5">
                 <i
                   className="size-2 rounded-full inline-block"
-                  style={{ backgroundColor: "var(--budget-mama)" }}
+                  style={{ backgroundColor: "var(--budget-secondary)" }}
                 />
                 {t("calendar.legend_bills_only")}
               </span>

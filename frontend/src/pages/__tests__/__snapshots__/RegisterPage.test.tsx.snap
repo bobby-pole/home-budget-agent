@@ -23,7 +23,7 @@ exports[`RegisterPage > snapshot 1`] = `
           class="text-muted-foreground text-sm"
           data-slot="card-description"
         >
-          Dołącz do Smart Budget AI
+          Dołącz do Rachownika
         </div>
       </div>
       <div
