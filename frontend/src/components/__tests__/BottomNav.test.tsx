@@ -12,6 +12,7 @@ describe("BottomNav", () => {
     );
 
     expect(screen.getByText("Pulpit")).toBeInTheDocument();
+    expect(screen.getByText("Opłaty")).toBeInTheDocument();
     expect(screen.getByText("Budżet")).toBeInTheDocument();
     expect(screen.getByText("Historia")).toBeInTheDocument();
     expect(screen.getByText("Inbox")).toBeInTheDocument();

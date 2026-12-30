@@ -35,7 +35,16 @@ import type {
   InboxBulkApproveRequest,
   InboxRejectRequest,
   ImportJobRead,
-  BatchDocumentUploadResponse
+  BatchDocumentUploadResponse,
+  RecurringBillRead,
+  RecurringBillCreate,
+  RecurringBillUpdate,
+  LoanObligationRead,
+  LoanObligationCreate,
+  LoanObligationUpdate,
+  CalendarObligationsResponse,
+  PayObligationRequest,
+  ObligationPaymentRead
 } from "@/client";
 import { getToken, clearAuth, getActiveBudget } from "@/lib/auth";
 import { getLocale } from "@/lib/i18n";
@@ -647,6 +656,84 @@ export const api = {
       `/reconciliation/${linkId}/unlink`
     );
     return response.data;
+  },
+
+  // --- RECURRING BILLS, LOANS & PAYMENT CALENDAR (#300) ---
+
+  getBills: async (): Promise<RecurringBillRead[]> => {
+    const res = await apiClient.get<RecurringBillRead[]>("/bills");
+    return res.data;
+  },
+
+  createBill: async (data: RecurringBillCreate): Promise<RecurringBillRead> => {
+    const res = await apiClient.post<RecurringBillRead>("/bills", data);
+    return res.data;
+  },
+
+  updateBill: async (
+    billId: number,
+    data: RecurringBillUpdate
+  ): Promise<RecurringBillRead> => {
+    const res = await apiClient.patch<RecurringBillRead>(`/bills/${billId}`, data);
+    return res.data;
+  },
+
+  deleteBill: async (billId: number): Promise<void> => {
+    await apiClient.delete(`/bills/${billId}`);
+  },
+
+  getLoans: async (): Promise<LoanObligationRead[]> => {
+    const res = await apiClient.get<LoanObligationRead[]>("/loans");
+    return res.data;
+  },
+
+  createLoan: async (data: LoanObligationCreate): Promise<LoanObligationRead> => {
+    const res = await apiClient.post<LoanObligationRead>("/loans", data);
+    return res.data;
+  },
+
+  updateLoan: async (
+    loanId: number,
+    data: LoanObligationUpdate
+  ): Promise<LoanObligationRead> => {
+    const res = await apiClient.patch<LoanObligationRead>(`/loans/${loanId}`, data);
+    return res.data;
+  },
+
+  deleteLoan: async (loanId: number): Promise<void> => {
+    await apiClient.delete(`/loans/${loanId}`);
+  },
+
+  getCalendarObligations: async (
+    year: number,
+    month: number,
+    budgetId?: number
+  ): Promise<CalendarObligationsResponse> => {
+    const res = await apiClient.get<CalendarObligationsResponse>(
+      "/calendar/obligations",
+      {
+        params: {
+          year,
+          month,
+          ...(budgetId !== undefined ? { budget_id: budgetId } : {}),
+        },
+      }
+    );
+    return res.data;
+  },
+
+  payObligation: async (
+    data: PayObligationRequest
+  ): Promise<ObligationPaymentRead> => {
+    const res = await apiClient.post<ObligationPaymentRead>(
+      "/calendar/obligations/pay",
+      data
+    );
+    return res.data;
+  },
+
+  undoObligationPayment: async (paymentId: number): Promise<void> => {
+    await apiClient.delete(`/calendar/obligations/payments/${paymentId}`);
   },
 
   mergeDuplicateReconciliation: async (

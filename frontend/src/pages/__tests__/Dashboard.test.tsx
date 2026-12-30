@@ -84,7 +84,7 @@ describe("Dashboard", () => {
       expect(screen.getByText("Bezpiecznie do wydania")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Skanuj" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Import" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Wydatek" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Opłaty" })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Konta" })).toBeInTheDocument();
       expect(screen.getByTestId("mock-pie-chart")).toBeInTheDocument();
       expect(screen.getByTestId("mock-top-envelopes")).toBeInTheDocument();

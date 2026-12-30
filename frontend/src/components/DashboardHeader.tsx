@@ -28,6 +28,7 @@ import { ScanReceiptModal } from "@/components/modals/ScanReceiptModal";
 
 const routeTitleKeys: Record<string, string> = {
   "/dashboard": "nav.route_titles.dashboard",
+  "/calendar": "nav.route_titles.calendar",
   "/budget": "nav.route_titles.budget",
   "/transactions": "nav.route_titles.transactions",
   "/inbox": "nav.route_titles.inbox",
@@ -70,8 +71,8 @@ export function DashboardHeader() {
   const handleSelectBudget = (budgetId: number, mode?: string) => {
     switchBudget(budgetId);
     if (mode === "bills_only") {
-      navigate("/transactions");
-    } else if (location.pathname === "/transactions") {
+      navigate("/calendar");
+    } else if (location.pathname === "/calendar" || location.pathname === "/transactions") {
       navigate("/dashboard");
     }
   };

@@ -2,6 +2,7 @@
 from enum import Enum
 from decimal import Decimal
 from typing import Any, List, Optional
+from urllib.parse import urlparse
 from datetime import date, datetime, timezone
 from pydantic import field_validator
 from sqlalchemy import UniqueConstraint, Index, String, Column, JSON, Numeric, DateTime, TypeDecorator, event, or_, select, text, update, Boolean
@@ -1634,3 +1635,371 @@ def transaction_changed_update_balance(mapper, connection, target):
 
     for acc_id in account_ids:
         recalculate_account_balance(connection, acc_id)
+
+
+# ─── Recurring Bills, Loans & Monthly Payment Occurrences (#300) ──────────────
+
+
+class BillCadence(str, Enum):
+    MONTHLY = "monthly"
+    QUARTERLY = "quarterly"
+    YEARLY = "yearly"
+
+
+class ObligationKind(str, Enum):
+    BILL = "bill"
+    LOAN = "loan"
+
+
+class OccurrenceStatus(str, Enum):
+    UPCOMING = "upcoming"
+    DUE_TODAY = "due_today"
+    OVERDUE = "overdue"
+    PAID = "paid"
+
+
+class RecurringBill(SQLModel, table=True):
+    __tablename__: str = "recurring_bill"  # type: ignore
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    budget_id: int = Field(foreign_key="budget.id", index=True)
+    name: str
+    payee: Optional[str] = Field(default=None)
+    amount: MoneyDecimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(12, 2), nullable=False),
+    )
+    is_estimated: bool = Field(default=False)
+    cadence: str = Field(
+        default=BillCadence.MONTHLY.value,
+        sa_column=Column(String(24), nullable=False, server_default="monthly"),
+    )
+    due_day: int = Field(default=1, ge=1, le=31)
+    start_month: int = Field(default=1, ge=1, le=12)
+    category_id: Optional[int] = Field(default=None, foreign_key="category.id")
+    account_id: Optional[int] = Field(default=None, foreign_key="account.id")
+    iban: Optional[str] = Field(default=None)
+    transfer_title: Optional[str] = Field(default=None)
+    bank_url: Optional[str] = Field(default=None)
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class LoanObligation(SQLModel, table=True):
+    __tablename__: str = "loan_obligation"  # type: ignore
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    budget_id: int = Field(foreign_key="budget.id", index=True)
+    name: str
+    creditor: str
+    monthly_installment: MoneyDecimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(12, 2), nullable=False),
+    )
+    due_day: int = Field(default=1, ge=1, le=31)
+    initial_principal: MoneyDecimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(12, 2), nullable=False),
+    )
+    remaining_balance: MoneyDecimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(12, 2), nullable=False),
+    )
+    total_installments: Optional[int] = Field(default=None, ge=1)
+    remaining_installments: Optional[int] = Field(default=None, ge=0)
+    category_id: Optional[int] = Field(default=None, foreign_key="category.id")
+    account_id: Optional[int] = Field(default=None, foreign_key="account.id")
+    iban: Optional[str] = Field(default=None)
+    transfer_title: Optional[str] = Field(default=None)
+    bank_url: Optional[str] = Field(default=None)
+    is_active: bool = Field(default=True)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+
+class ObligationPayment(SQLModel, table=True):
+    __tablename__: str = "obligation_payment"  # type: ignore
+    __table_args__ = (
+        Index(
+            "uq_obligation_payment_bill_month",
+            "recurring_bill_id",
+            "year",
+            "month",
+            unique=True,
+            sqlite_where=text("recurring_bill_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_obligation_payment_loan_month",
+            "loan_obligation_id",
+            "year",
+            "month",
+            unique=True,
+            sqlite_where=text("loan_obligation_id IS NOT NULL"),
+        ),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    budget_id: int = Field(foreign_key="budget.id", index=True)
+    kind: str = Field(sa_column=Column(String(16), nullable=False))
+    recurring_bill_id: Optional[int] = Field(
+        default=None, foreign_key="recurring_bill.id", index=True
+    )
+    loan_obligation_id: Optional[int] = Field(
+        default=None, foreign_key="loan_obligation.id", index=True
+    )
+    year: int
+    month: int
+    due_date: str
+    planned_amount: MoneyDecimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(12, 2), nullable=False),
+    )
+    paid_amount: MoneyDecimal = Field(
+        default=Decimal("0.00"),
+        sa_column=Column(Numeric(12, 2), nullable=False),
+    )
+    paid_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    linked_transaction_id: Optional[int] = Field(
+        default=None, foreign_key="transaction.id"
+    )
+
+
+def _validate_safe_bank_url(v: Optional[str]) -> Optional[str]:
+    if v is None:
+        return None
+    cleaned = v.strip()
+    if not cleaned:
+        return None
+    parsed = urlparse(cleaned)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        raise ValueError("bank_url must be a valid http:// or https:// URL")
+    return cleaned
+
+
+class RecurringBillCreate(SQLModel):
+    budget_id: Optional[int] = None
+    name: str
+    payee: Optional[str] = None
+    amount: MoneyDecimal
+    is_estimated: bool = False
+    cadence: BillCadence = BillCadence.MONTHLY
+    due_day: int = Field(ge=1, le=31)
+    start_month: Optional[int] = Field(default=None, ge=1, le=12)
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+
+    @field_validator("amount")
+    @classmethod
+    def validate_amount_positive(cls, v: Decimal) -> Decimal:
+        if v <= Decimal("0.00"):
+            raise ValueError("amount must be greater than zero")
+        return v
+
+    @field_validator("bank_url")
+    @classmethod
+    def validate_bank_url(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_bank_url(v)
+
+
+class RecurringBillUpdate(SQLModel):
+    name: Optional[str] = None
+    payee: Optional[str] = None
+    amount: Optional[MoneyDecimal] = None
+    is_estimated: Optional[bool] = None
+    cadence: Optional[BillCadence] = None
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
+    start_month: Optional[int] = Field(default=None, ge=1, le=12)
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+    is_active: Optional[bool] = None
+
+    @field_validator("amount")
+    @classmethod
+    def validate_amount_positive(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        if v is not None and v <= Decimal("0.00"):
+            raise ValueError("amount must be greater than zero")
+        return v
+
+    @field_validator("bank_url")
+    @classmethod
+    def validate_bank_url(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_bank_url(v)
+
+
+class RecurringBillRead(SQLModel):
+    id: int
+    budget_id: int
+    name: str
+    payee: Optional[str] = None
+    amount: MoneyDecimal
+    is_estimated: bool
+    cadence: BillCadence
+    due_day: int
+    start_month: int
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+    is_active: bool
+
+
+class LoanObligationCreate(SQLModel):
+    budget_id: Optional[int] = None
+    name: str
+    creditor: str
+    monthly_installment: MoneyDecimal
+    due_day: int = Field(ge=1, le=31)
+    initial_principal: MoneyDecimal
+    remaining_balance: MoneyDecimal
+    total_installments: Optional[int] = Field(default=None, ge=1)
+    remaining_installments: Optional[int] = Field(default=None, ge=0)
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+
+    @field_validator("monthly_installment")
+    @classmethod
+    def validate_installment_positive(cls, v: Decimal) -> Decimal:
+        if v <= Decimal("0.00"):
+            raise ValueError("monthly_installment must be greater than zero")
+        return v
+
+    @field_validator("initial_principal", "remaining_balance")
+    @classmethod
+    def validate_non_negative_principal(cls, v: Decimal) -> Decimal:
+        if v < Decimal("0.00"):
+            raise ValueError("principal and balance must be non-negative")
+        return v
+
+    @field_validator("bank_url")
+    @classmethod
+    def validate_bank_url(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_bank_url(v)
+
+
+class LoanObligationUpdate(SQLModel):
+    name: Optional[str] = None
+    creditor: Optional[str] = None
+    monthly_installment: Optional[MoneyDecimal] = None
+    due_day: Optional[int] = Field(default=None, ge=1, le=31)
+    initial_principal: Optional[MoneyDecimal] = None
+    remaining_balance: Optional[MoneyDecimal] = None
+    total_installments: Optional[int] = Field(default=None, ge=1)
+    remaining_installments: Optional[int] = Field(default=None, ge=0)
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+    is_active: Optional[bool] = None
+
+    @field_validator("monthly_installment")
+    @classmethod
+    def validate_installment_positive(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        if v is not None and v <= Decimal("0.00"):
+            raise ValueError("monthly_installment must be greater than zero")
+        return v
+
+    @field_validator("initial_principal", "remaining_balance")
+    @classmethod
+    def validate_non_negative_principal(cls, v: Optional[Decimal]) -> Optional[Decimal]:
+        if v is not None and v < Decimal("0.00"):
+            raise ValueError("principal and balance must be non-negative")
+        return v
+
+    @field_validator("bank_url")
+    @classmethod
+    def validate_bank_url(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_safe_bank_url(v)
+
+
+class LoanObligationRead(SQLModel):
+    id: int
+    budget_id: int
+    name: str
+    creditor: str
+    monthly_installment: MoneyDecimal
+    due_day: int
+    initial_principal: MoneyDecimal
+    remaining_balance: MoneyDecimal
+    total_installments: Optional[int] = None
+    remaining_installments: Optional[int] = None
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+    is_active: bool
+
+
+class PayObligationRequest(SQLModel):
+    kind: ObligationKind
+    source_id: int
+    year: int = Field(ge=2000, le=2100)
+    month: int = Field(ge=1, le=12)
+    paid_amount: Optional[MoneyDecimal] = None
+    account_id: Optional[int] = None
+
+
+class ObligationPaymentRead(SQLModel):
+    id: int
+    budget_id: int
+    kind: ObligationKind
+    source_id: int
+    year: int
+    month: int
+    due_date: str
+    planned_amount: MoneyDecimal
+    paid_amount: MoneyDecimal
+    paid_at: datetime
+    linked_transaction_id: Optional[int] = None
+
+
+class CalendarObligationItem(SQLModel):
+    kind: ObligationKind
+    source_id: int
+    budget_id: int
+    budget_name: str
+    budget_mode: BudgetMode
+    budget_icon: str
+    name: str
+    payee: Optional[str] = None
+    due_date: str
+    planned_amount: MoneyDecimal
+    paid_amount: Optional[MoneyDecimal] = None
+    is_estimated: bool = False
+    status: OccurrenceStatus
+    payment_id: Optional[int] = None
+    linked_transaction_id: Optional[int] = None
+    iban: Optional[str] = None
+    transfer_title: Optional[str] = None
+    bank_url: Optional[str] = None
+    category_id: Optional[int] = None
+    account_id: Optional[int] = None
+
+
+class BudgetObligationSummary(SQLModel):
+    budget_id: int
+    budget_name: str
+    budget_mode: BudgetMode
+    budget_icon: str
+    unpaid_count: int
+    unpaid_total: MoneyDecimal
+
+
+class CalendarObligationsResponse(SQLModel):
+    year: int
+    month: int
+    total_planned: MoneyDecimal
+    total_paid: MoneyDecimal
+    total_unpaid: MoneyDecimal
+    items: List[CalendarObligationItem]
+    by_budget: List[BudgetObligationSummary]
