@@ -124,11 +124,12 @@ from .demo_seed import seed_demo_environment
 from .demo_samples_data import SAMPLE_BIEDRONKA_DATA, SAMPLE_LIDL_DATA
 from .config import settings
 from .money import quantize_money, quantize_unit_price, MoneyDecimal
-from typing import List, Optional
+from typing import List, Literal, Optional
 
 logger = logging.getLogger(__name__)
 
 _semaphore = asyncio.Semaphore(settings.OCR_WORKER_CONCURRENCY)
+_ACTIVE_DESKTOP_OAUTH_CONNECTIONS: set[int] = set()
 
 router = APIRouter()
 # Ensure UPLOAD_DIR is robustly handled
@@ -485,19 +486,42 @@ def delete_budget(
     session.exec(delete(ImportJob).where(col(ImportJob.budget_id) == budget_id))
     session.exec(delete(ExternalReceiptConnection).where(col(ExternalReceiptConnection.budget_id) == budget_id))
 
+    scan_paths_to_cleanup: list[str] = []
     transactions = session.exec(select(Transaction).where(col(Transaction.budget_id) == budget_id)).all()
     for t in transactions:
+        scans = session.exec(select(ReceiptScan).where(col(ReceiptScan.transaction_id) == t.id)).all()
+        for scan in scans:
+            if scan.image_path:
+                scan_paths_to_cleanup.append(scan.image_path)
         session.exec(delete(TransactionLine).where(col(TransactionLine.transaction_id) == t.id))
         session.exec(delete(ReceiptScan).where(col(ReceiptScan.transaction_id) == t.id))
         session.exec(delete(TransactionTagLink).where(col(TransactionTagLink.transaction_id) == t.id))
         session.delete(t)
 
+    session.exec(delete(Account).where(col(Account.budget_id) == budget_id))
     session.exec(delete(Tag).where(col(Tag.budget_id) == budget_id))
     session.exec(delete(Category).where(col(Category.budget_id) == budget_id))
     session.exec(delete(BudgetMember).where(col(BudgetMember.budget_id) == budget_id))
 
+    affected_users = session.exec(select(User).where(col(User.default_budget_id) == budget_id)).all()
+    for affected_user in affected_users:
+        fallback_membership = session.exec(
+            select(BudgetMember)
+            .where(
+                col(BudgetMember.user_id) == affected_user.id,
+                col(BudgetMember.budget_id) != budget_id,
+            )
+            .order_by(col(BudgetMember.budget_id).asc())
+        ).first()
+        affected_user.default_budget_id = (
+            fallback_membership.budget_id if fallback_membership is not None else None
+        )
+        session.add(affected_user)
+
     session.delete(budget)
     session.commit()
+    for path in scan_paths_to_cleanup:
+        _cleanup_uploaded_file(path)
     return {"status": "ok"}
 
 
@@ -1631,7 +1655,7 @@ def _requeue_scan_and_job(
     """Reset scan to QUEUED and re-enqueue or reset its durable ImportJob."""
     if transaction.id is None or scan.id is None:
         raise HTTPException(status_code=500, detail="Invalid transaction or scan state")
-    if not scan.image_path or not os.path.exists(scan.image_path):
+    if not scan.image_path or not os.path.isfile(scan.image_path):
         raise HTTPException(status_code=404, detail="Original image file not found. Please re-upload.")
 
     now = datetime.now(timezone.utc)
@@ -1725,7 +1749,7 @@ async def retry_transaction(
 @router.get("/import-jobs", response_model=List[ImportJobRead])
 async def list_import_jobs(
     import_batch_id: Optional[str] = Query(default=None),
-    job_type: Optional[str] = Query(default=DOCUMENT_JOB_TYPE),
+    job_type: Optional[Literal["connection_sync", "document_ingest"]] = Query(default=DOCUMENT_JOB_TYPE),
     active_only: bool = Query(default=False),
     limit: int = Query(default=50, ge=1, le=200),
     session: Session = Depends(get_ops_session),
@@ -2415,7 +2439,10 @@ async def preview_import_transactions(
     if not current_budget or current_budget.id is None:
         raise HTTPException(status_code=404, detail="Budget not found")
 
-    content = await file.read()
+    try:
+        content = await read_upload_bounded(file, is_demo=False)
+    except UploadValidationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     filename = file.filename or ""
     batch, _, user_names = _extract_statement_batch_for_user(
         content=content,
@@ -2454,6 +2481,12 @@ async def import_transactions(
     if not current_budget or current_budget.id is None or current_user.id is None:
         raise HTTPException(status_code=404, detail="Budget not found")
 
+    if not dry_run:
+        try:
+            require_reconciliation_write_access(session, current_user, current_budget.id)
+        except ReconciliationPermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
     try:
         normalized_policy = AutoMergePolicy(auto_merge_policy.strip().lower()).value
     except ValueError as err:
@@ -2475,7 +2508,10 @@ async def import_transactions(
             detail="Account selection is required for bank statement import",
         )
 
-    content = await file.read()
+    try:
+        content = await read_upload_bounded(file, is_demo=False)
+    except UploadValidationError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     filename = file.filename or ""
     batch, is_pdf, user_names = _extract_statement_batch_for_user(
         content=content,
@@ -3291,30 +3327,40 @@ async def desktop_login_receipt_connection_oauth(
             ),
         )
 
-    start_res = ConnectionService.start_oauth(session, current_budget.id, connection_id, current_user)
-    try:
-        callback_url = await asyncio.get_running_loop().run_in_executor(
-            None, lambda: capture_lidl_oauth_callback(start_res.authorize_url)
+    if connection_id in _ACTIVE_DESKTOP_OAUTH_CONNECTIONS:
+        raise HTTPException(
+            status_code=409,
+            detail="Desktop OAuth login is already in progress for this connection.",
         )
-    except DesktopOAuthUnavailableError as exc:
-        ConnectionService.clear_pending_oauth_attempt(
-            session, current_budget.id, connection_id, current_user
-        )
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except DesktopOAuthCancelledError as exc:
-        ConnectionService.clear_pending_oauth_attempt(
-            session, current_budget.id, connection_id, current_user
-        )
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    return ConnectionService.complete_oauth_callback(
-        session,
-        current_budget.id,
-        connection_id,
-        current_user,
-        ConnectionOAuthCallbackRequest(callback_url_or_code=callback_url),
-        allow_raw_code=False,
-    )
+    _ACTIVE_DESKTOP_OAUTH_CONNECTIONS.add(connection_id)
+    try:
+        start_res = ConnectionService.start_oauth(session, current_budget.id, connection_id, current_user)
+        try:
+            callback_url = await asyncio.get_running_loop().run_in_executor(
+                None, lambda: capture_lidl_oauth_callback(start_res.authorize_url)
+            )
+        except DesktopOAuthUnavailableError as exc:
+            ConnectionService.clear_pending_oauth_attempt(
+                session, current_budget.id, connection_id, current_user
+            )
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except DesktopOAuthCancelledError as exc:
+            ConnectionService.clear_pending_oauth_attempt(
+                session, current_budget.id, connection_id, current_user
+            )
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+        return ConnectionService.complete_oauth_callback(
+            session,
+            current_budget.id,
+            connection_id,
+            current_user,
+            ConnectionOAuthCallbackRequest(callback_url_or_code=callback_url),
+            allow_raw_code=False,
+        )
+    finally:
+        _ACTIVE_DESKTOP_OAUTH_CONNECTIONS.discard(connection_id)
 
 
 @router.post("/connections/{connection_id}/sync-now", response_model=ConnectionSyncNowResponse)

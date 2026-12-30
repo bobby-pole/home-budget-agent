@@ -973,6 +973,10 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "connection_sync",
+                    "document_ingest"
+                  ],
                   "type": "string"
                 },
                 {

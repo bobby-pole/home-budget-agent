@@ -107,7 +107,7 @@ def test_scan_duplicate_returns_409(client: TestClient, session: Session):
     assert response.status_code == 409
 
 
-@patch("app.api.os.path.exists", return_value=True)
+@patch("app.api.os.path.isfile", return_value=True)
 def test_retry_uses_scan_status(mock_exists, client: TestClient, session: Session):
     test_user = session.exec(select(User).where(User.email == "test@example.com")).first()
     assert test_user is not None
@@ -535,7 +535,7 @@ def test_retry_accepts_legacy_error_status(client: TestClient, session: Session)
 
     with (
         patch("app.api.process_transaction_in_background"),
-        patch("app.api.os.path.exists", return_value=True),
+        patch("app.api.os.path.isfile", return_value=True),
     ):
         response = client.post(f"/api/transactions/{tx.id}/retry")
 

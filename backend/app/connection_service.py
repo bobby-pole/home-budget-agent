@@ -1107,8 +1107,8 @@ class ConnectionService:
             status=ConnectionStatus(conn.status),
             sync_requested_at=finish_now,
             message=(
-                f"Synchronizacja zakończona: pobrano {outcome.imported_count} nowych paragonów "
-                f"(pominięto duplikatów: {outcome.skipped_count}, błędów: {outcome.failed_count})."
+                f"Synchronization complete: imported {outcome.imported_count} new receipts "
+                f"(skipped duplicates: {outcome.skipped_count}, failed: {outcome.failed_count})."
             ),
             imported_count=outcome.imported_count,
             skipped_count=outcome.skipped_count,
