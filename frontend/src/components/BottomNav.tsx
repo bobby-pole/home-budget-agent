@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Home, Wallet, History, Inbox, Plus } from "lucide-react";
+import { Home, Calendar, Wallet, History, Inbox, Plus } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
@@ -18,6 +18,12 @@ const mobileNavItems = [
     labelKey: "nav.items.dashboard",
     icon: Home,
     href: "/dashboard",
+  },
+  {
+    key: "calendar",
+    labelKey: "nav.items.calendar",
+    icon: Calendar,
+    href: "/calendar",
   },
   {
     key: "budget",
@@ -53,7 +59,9 @@ export function BottomNav() {
     useAddTransaction();
 
   const visibleMobileItems = isBillsOnly
-    ? mobileNavItems.filter((item) => item.key === "transactions")
+    ? mobileNavItems.filter(
+        (item) => item.key === "calendar" || item.key === "transactions"
+      )
     : mobileNavItems;
 
   const { data: statusData } = useQuery({

@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "@/lib/api";
 import {
   Loader2,
   ScanLine,
   Upload,
-  PenLine,
+  Calendar,
   Landmark,
   Inbox,
   ChevronRight,
+  Receipt,
 } from "lucide-react";
 import { SpendingPieChart } from "@/components/dashboard/SpendingPieChart";
 import { TopEnvelopesCard } from "@/components/dashboard/TopEnvelopesCard";
@@ -24,15 +26,16 @@ import { getIntlLocale } from "@/lib/dates";
 import {
   addMoney,
   formatDecimalLocale,
+  subtractMoney,
   toCents,
   toChartNumber,
 } from "@/lib/money";
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const { secondaryBudgets, switchBudget } = useActiveBudget();
-  const { setQuickEntryOpen, openAddTransaction, renderModals } =
-    useTransactionActions();
+  const queryClient = useQueryClient();
+  const { activeBudget, secondaryBudgets, switchBudget } = useActiveBudget();
+  const { setQuickEntryOpen, renderModals } = useTransactionActions();
 
   const [selectedAccountId, setSelectedAccountId] = useState<number | null>(
     null
@@ -76,6 +79,48 @@ export function Dashboard() {
     enabled: false,
   });
 
+  const { data: calendarData } = useQuery({
+    queryKey: ["calendar-obligations", curYear, curMonth + 1, "all"],
+    queryFn: () =>
+      typeof api.getCalendarObligations === "function"
+        ? api.getCalendarObligations(curYear, curMonth + 1)
+        : Promise.resolve(null),
+  });
+
+  const undoPayMutation = useMutation({
+    mutationFn: (paymentId: number) => api.undoObligationPayment(paymentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["calendar-obligations"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-summary"] });
+      toast.success(t("calendar.toast_undone"));
+    },
+  });
+
+  const payObligationMutation = useMutation({
+    mutationFn: (item: { kind: "bill" | "loan"; source_id: number }) =>
+      api.payObligation({
+        kind: item.kind,
+        source_id: item.source_id,
+        year: curYear,
+        month: curMonth + 1,
+      }),
+    onSuccess: (payment) => {
+      queryClient.invalidateQueries({ queryKey: ["calendar-obligations"] });
+      queryClient.invalidateQueries({ queryKey: ["transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["accounts"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-summary"] });
+      toast.success(t("calendar.toast_paid"), {
+        action: {
+          label: t("calendar.undo"),
+          onClick: () => undoPayMutation.mutate(payment.id),
+        },
+      });
+    },
+    onError: () => toast.error(t("calendar.toast_error")),
+  });
+
   const pendingInboxCount = statusData?.inbox_items?.length ?? 0;
 
   // --- DATA AGGREGATION (Decimal / BigInt cents only) ---
@@ -92,8 +137,21 @@ export function Dashboard() {
     ? addMoney(...activeOnBudgetAccounts.map((a) => a.current_balance ?? "0.00"))
     : netCashFlow;
 
+  // Safe to Spend = on-budget balance − unpaid obligations of the active primary budget this month
+  const primaryBudgetUnpaid =
+    calendarData?.by_budget.find((b) => b.budget_id === activeBudget?.id)
+      ?.unpaid_total ?? "0.00";
+  const hasPrimaryUnpaid = toCents(primaryBudgetUnpaid) > 0n;
+  const safeToSpend = hasOnBudgetAccounts
+    ? subtractMoney(onBudgetBalance, primaryBudgetUnpaid)
+    : onBudgetBalance;
+
+  const upcomingObligations = (calendarData?.items ?? [])
+    .filter((i) => i.status !== "paid")
+    .slice(0, 4);
+
   // Split formatted hero figure into integer and decimal parts (e.g., "1 420" + ",50")
-  const formattedHero = formatDecimalLocale(onBudgetBalance, locale, {
+  const formattedHero = formatDecimalLocale(safeToSpend, locale, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
@@ -110,6 +168,11 @@ export function Dashboard() {
       : 0;
 
   const formattedAccountsTotal = formatDecimalLocale(onBudgetBalance, locale, {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+    currency: "PLN",
+  });
+  const formattedPrimaryUnpaid = formatDecimalLocale(primaryBudgetUnpaid, locale, {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
     currency: "PLN",
@@ -196,10 +259,10 @@ export function Dashboard() {
       onClick: () => navigate("/transactions"),
     },
     {
-      key: "expense",
-      label: t("dashboard.hero.action_expense"),
-      icon: PenLine,
-      onClick: () => openAddTransaction(),
+      key: "bill",
+      label: t("dashboard.hero.action_bill"),
+      icon: Calendar,
+      onClick: () => navigate("/calendar"),
     },
     {
       key: "accounts",
@@ -232,7 +295,12 @@ export function Dashboard() {
             </div>
 
             <span className="inline-flex items-center rounded-full border border-[var(--glass-edge)] bg-[var(--glass)] px-3 py-1 text-xs font-medium text-muted-foreground font-money">
-              {hasOnBudgetAccounts
+              {hasOnBudgetAccounts && hasPrimaryUnpaid
+                ? t("dashboard.hero.meta_accounts_bills", {
+                    accounts: formattedAccountsTotal,
+                    bills: formattedPrimaryUnpaid,
+                  })
+                : hasOnBudgetAccounts
                 ? t("dashboard.hero.meta_accounts_spent", {
                     accounts: formattedAccountsTotal,
                     spent: formattedSpent,
@@ -320,6 +388,95 @@ export function Dashboard() {
             )}
           </section>
 
+          {/* Upcoming Obligations ("Do zapłacenia") across all accessible budgets */}
+          {upcomingObligations.length > 0 && (
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="font-display text-lg font-bold tracking-tight text-foreground">
+                  {t("dashboard.hero.due_title")}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => navigate("/calendar")}
+                  className="text-xs font-semibold text-primary cursor-pointer"
+                >
+                  {t("dashboard.hero.due_calendar")}
+                </button>
+              </div>
+              <div className="glass-card px-4 py-2 divide-y divide-border/60">
+                {upcomingObligations.map((item) => {
+                  const isSec = item.budget_mode === "bills_only";
+                  return (
+                    <div
+                      key={`${item.kind}-${item.source_id}`}
+                      className="flex items-center gap-3 py-3 first:pt-1 last:pb-1"
+                    >
+                      <span
+                        className="relative size-10 rounded-full grid place-items-center shrink-0"
+                        style={{
+                          backgroundColor:
+                            item.kind === "loan"
+                              ? "color-mix(in srgb, var(--cat-car) 14%, transparent)"
+                              : "color-mix(in srgb, var(--cat-bills) 14%, transparent)",
+                          color:
+                            item.kind === "loan"
+                              ? "var(--cat-car)"
+                              : "var(--cat-bills)",
+                        }}
+                      >
+                        {item.kind === "loan" ? (
+                          <Landmark className="size-[19px]" strokeWidth={1.75} />
+                        ) : (
+                          <Receipt className="size-[19px]" strokeWidth={1.75} />
+                        )}
+                        <span
+                          className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-card"
+                          style={{
+                            backgroundColor: isSec
+                              ? "var(--budget-mama)"
+                              : "var(--budget-home)",
+                          }}
+                        />
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-semibold text-foreground truncate">
+                          {item.name}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          {new Date(`${item.due_date}T12:00:00`).toLocaleDateString(
+                            locale,
+                            { day: "numeric", month: "short" }
+                          )}{" "}
+                          · {item.budget_name}
+                        </div>
+                      </div>
+                      <span className="text-[15px] font-bold font-money text-foreground shrink-0">
+                        {formatDecimalLocale(item.planned_amount, locale, {
+                          minimumFractionDigits: 0,
+                          maximumFractionDigits: 2,
+                          currency: "PLN",
+                        })}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          payObligationMutation.mutate({
+                            kind: item.kind,
+                            source_id: item.source_id,
+                          })
+                        }
+                        disabled={payObligationMutation.isPending}
+                        className="min-w-[68px] h-8 px-3 rounded-full bg-accent text-primary hover:bg-primary hover:text-primary-foreground text-xs font-bold transition-colors cursor-pointer shrink-0"
+                      >
+                        {t("calendar.pay_button")}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {/* Spending Pie Chart */}
           <SpendingPieChart data={pieData} isLoading={isBudgetLoading} />
 
@@ -344,6 +501,11 @@ export function Dashboard() {
               <div className="space-y-2">
                 {secondaryBudgets.map((b) => {
                   const isBills = b.budget_mode === "bills_only";
+                  const summary = calendarData?.by_budget.find(
+                    (entry) => entry.budget_id === b.id
+                  );
+                  const unpaidCount = summary?.unpaid_count ?? 0;
+                  const unpaidTotal = summary?.unpaid_total ?? "0.00";
                   return (
                     <button
                       key={b.id}
@@ -351,7 +513,7 @@ export function Dashboard() {
                       onClick={() => {
                         switchBudget(b.id);
                         if (isBills) {
-                          navigate("/transactions");
+                          navigate("/calendar");
                         }
                       }}
                       className="w-full flex items-center justify-between gap-3 rounded-2xl p-2.5 text-left hover:bg-muted/60 transition-colors cursor-pointer"
@@ -370,8 +532,17 @@ export function Dashboard() {
                           <div className="text-sm font-semibold text-foreground truncate">
                             {b.name}
                           </div>
-                          <div className="text-xs text-muted-foreground">
-                            {isBills
+                          <div className="text-xs text-muted-foreground font-money">
+                            {unpaidCount > 0
+                              ? t("dashboard.secondary_budgets.unpaid", {
+                                  count: unpaidCount,
+                                  total: formatDecimalLocale(unpaidTotal, locale, {
+                                    minimumFractionDigits: 0,
+                                    maximumFractionDigits: 2,
+                                    currency: "PLN",
+                                  }),
+                                })
+                              : isBills
                               ? t("profile.mode_badge_bills_only")
                               : t("profile.mode_badge_full")}
                           </div>

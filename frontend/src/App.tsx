@@ -19,6 +19,7 @@ import { InboxPage } from "@/pages/InboxPage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { MorePage } from "@/pages/MorePage";
 import { AccountsPage } from "@/pages/AccountsPage";
+import { CalendarPage } from "@/pages/CalendarPage";
 import type { ReactNode } from "react";
 
 const BILLS_ONLY_HIDDEN_PREFIXES = ["/dashboard", "/budget", "/inbox", "/accounts"];
@@ -37,7 +38,7 @@ function ProtectedLayout({ children }: { children: ReactNode }) {
         location.pathname === prefix || location.pathname.startsWith(`${prefix}/`)
     )
   ) {
-    return <Navigate to="/transactions" replace />;
+    return <Navigate to="/calendar" replace />;
   }
 
   return (
@@ -74,6 +75,14 @@ function AppRoutes() {
         element={
           <ProtectedLayout>
             <Dashboard />
+          </ProtectedLayout>
+        }
+      />
+      <Route
+        path="/calendar"
+        element={
+          <ProtectedLayout>
+            <CalendarPage />
           </ProtectedLayout>
         }
       />

@@ -21,6 +21,9 @@ from .models import (
     ReviewStatus, AutoMergePolicy,
     ScanUsageLog, SourceRecord, SourceType, RawPayloadPolicy,
     Budget, BudgetMember, BudgetCreate, BudgetUpdate, BudgetMode, resolve_budget_icon,
+    BillCadence, RecurringBill, RecurringBillCreate, RecurringBillUpdate, RecurringBillRead,
+    LoanObligation, LoanObligationCreate, LoanObligationUpdate, LoanObligationRead,
+    PayObligationRequest, ObligationPaymentRead, CalendarObligationsResponse,
     Account, AccountCreate, AccountUpdate, AccountRead,
     MonthlyBudgetSummary, CategoryBudgetSummaryItem, EnvelopeAllocation, EnvelopeAllocationUpdate,
     User, UserCreate, UserRead, Token,
@@ -80,6 +83,14 @@ from .ingestion_service import (
     apply_receipt_result_to_existing_scan,
     ingest_transaction_batch,
     preview_transaction_batch,
+)
+from .obligations_service import (
+    cleanup_obligations_for_budget,
+    list_calendar_obligations,
+    pay_obligation,
+    require_budget_write_access,
+    unpay_obligation,
+    validate_budget_refs,
 )
 from .reconciliation_service import (
     ReconciliationConflictError,
@@ -468,6 +479,7 @@ def delete_budget(
 
     session.exec(delete(BudgetAlert).where(col(BudgetAlert.budget_id) == budget_id))
     session.exec(delete(EnvelopeAllocation).where(col(EnvelopeAllocation.budget_id) == budget_id))
+    cleanup_obligations_for_budget(session, budget_id=budget_id)
     cleanup_reconciliation_for_budget(session, budget_id=budget_id)
     session.exec(delete(SourceRecord).where(col(SourceRecord.budget_id) == budget_id))
     session.exec(delete(ImportJob).where(col(ImportJob.budget_id) == budget_id))
@@ -3530,3 +3542,314 @@ def merge_reconciliation_duplicate(
         )
 
     return _handle_reconciliation_action(_run)
+
+
+# ─── Recurring Bills, Loans & Multi-Budget Payment Calendar (#300) ────────────
+
+
+def _serialize_bill(bill: RecurringBill) -> RecurringBillRead:
+    try:
+        cadence = BillCadence(bill.cadence)
+    except ValueError:
+        cadence = BillCadence.MONTHLY
+    return RecurringBillRead(
+        id=bill.id or 0,
+        budget_id=bill.budget_id,
+        name=bill.name,
+        payee=bill.payee,
+        amount=bill.amount,
+        is_estimated=bill.is_estimated,
+        cadence=cadence,
+        due_day=bill.due_day,
+        start_month=bill.start_month,
+        category_id=bill.category_id,
+        account_id=bill.account_id,
+        iban=bill.iban,
+        transfer_title=bill.transfer_title,
+        bank_url=bill.bank_url,
+        is_active=bill.is_active,
+    )
+
+
+def _serialize_loan(loan: LoanObligation) -> LoanObligationRead:
+    return LoanObligationRead(
+        id=loan.id or 0,
+        budget_id=loan.budget_id,
+        name=loan.name,
+        creditor=loan.creditor,
+        monthly_installment=loan.monthly_installment,
+        due_day=loan.due_day,
+        initial_principal=loan.initial_principal,
+        remaining_balance=loan.remaining_balance,
+        total_installments=loan.total_installments,
+        remaining_installments=loan.remaining_installments,
+        category_id=loan.category_id,
+        account_id=loan.account_id,
+        iban=loan.iban,
+        transfer_title=loan.transfer_title,
+        bank_url=loan.bank_url,
+        is_active=loan.is_active,
+    )
+
+
+@router.get("/bills", response_model=List[RecurringBillRead])
+def list_recurring_bills(
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+):
+    if current_budget.id is None:
+        raise HTTPException(status_code=400, detail="Invalid budget")
+    bills = session.exec(
+        select(RecurringBill)
+        .where(
+            col(RecurringBill.budget_id) == current_budget.id,
+            col(RecurringBill.is_active) == True,  # noqa: E712
+        )
+        .order_by(col(RecurringBill.due_day), col(RecurringBill.name))
+    ).all()
+    return [_serialize_bill(b) for b in bills]
+
+
+@router.post("/bills", response_model=RecurringBillRead)
+def create_recurring_bill(
+    data: RecurringBillCreate,
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+    current_user: User = Depends(get_current_user),
+):
+    target_budget_id = data.budget_id if data.budget_id is not None else current_budget.id
+    if target_budget_id is None:
+        raise HTTPException(status_code=400, detail="Invalid budget")
+    require_budget_write_access(session, current_user, target_budget_id)
+    validate_budget_refs(
+        session,
+        budget_id=target_budget_id,
+        category_id=data.category_id,
+        account_id=data.account_id,
+    )
+
+    now = datetime.now(timezone.utc)
+    bill = RecurringBill(
+        budget_id=target_budget_id,
+        name=data.name.strip(),
+        payee=data.payee.strip() if data.payee else None,
+        amount=data.amount,
+        is_estimated=data.is_estimated,
+        cadence=data.cadence.value,
+        due_day=data.due_day,
+        start_month=data.start_month or now.month,
+        category_id=data.category_id,
+        account_id=data.account_id,
+        iban=data.iban.strip() if data.iban else None,
+        transfer_title=data.transfer_title.strip() if data.transfer_title else None,
+        bank_url=data.bank_url.strip() if data.bank_url else None,
+    )
+    session.add(bill)
+    session.commit()
+    session.refresh(bill)
+    return _serialize_bill(bill)
+
+
+@router.patch("/bills/{bill_id}", response_model=RecurringBillRead)
+def update_recurring_bill(
+    bill_id: int,
+    data: RecurringBillUpdate,
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+    current_user: User = Depends(get_current_user),
+):
+    bill = session.get(RecurringBill, bill_id)
+    if not bill or bill.budget_id != current_budget.id:
+        raise HTTPException(status_code=404, detail="Recurring bill not found")
+    require_budget_write_access(session, current_user, bill.budget_id)
+    validate_budget_refs(
+        session,
+        budget_id=bill.budget_id,
+        category_id=data.category_id,
+        account_id=data.account_id,
+    )
+
+    payload = data.model_dump(exclude_unset=True)
+    for field_name, val in payload.items():
+        if field_name == "cadence" and val is not None:
+            setattr(bill, field_name, val.value if isinstance(val, BillCadence) else val)
+        elif isinstance(val, str):
+            setattr(bill, field_name, val.strip() or None if field_name != "name" else val.strip())
+        else:
+            setattr(bill, field_name, val)
+
+    session.add(bill)
+    session.commit()
+    session.refresh(bill)
+    return _serialize_bill(bill)
+
+
+@router.delete("/bills/{bill_id}", status_code=204)
+def delete_recurring_bill(
+    bill_id: int,
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+    current_user: User = Depends(get_current_user),
+):
+    bill = session.get(RecurringBill, bill_id)
+    if not bill or bill.budget_id != current_budget.id:
+        raise HTTPException(status_code=404, detail="Recurring bill not found")
+    require_budget_write_access(session, current_user, bill.budget_id)
+
+    bill.is_active = False
+    session.add(bill)
+    session.commit()
+    return None
+
+
+@router.get("/loans", response_model=List[LoanObligationRead])
+def list_loan_obligations(
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+):
+    if current_budget.id is None:
+        raise HTTPException(status_code=400, detail="Invalid budget")
+    loans = session.exec(
+        select(LoanObligation)
+        .where(
+            col(LoanObligation.budget_id) == current_budget.id,
+            col(LoanObligation.is_active) == True,  # noqa: E712
+        )
+        .order_by(col(LoanObligation.due_day), col(LoanObligation.name))
+    ).all()
+    return [_serialize_loan(item) for item in loans]
+
+
+@router.post("/loans", response_model=LoanObligationRead)
+def create_loan_obligation(
+    data: LoanObligationCreate,
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+    current_user: User = Depends(get_current_user),
+):
+    target_budget_id = data.budget_id if data.budget_id is not None else current_budget.id
+    if target_budget_id is None:
+        raise HTTPException(status_code=400, detail="Invalid budget")
+    require_budget_write_access(session, current_user, target_budget_id)
+    validate_budget_refs(
+        session,
+        budget_id=target_budget_id,
+        category_id=data.category_id,
+        account_id=data.account_id,
+    )
+
+    loan = LoanObligation(
+        budget_id=target_budget_id,
+        name=data.name.strip(),
+        creditor=data.creditor.strip(),
+        monthly_installment=data.monthly_installment,
+        due_day=data.due_day,
+        initial_principal=data.initial_principal,
+        remaining_balance=data.remaining_balance,
+        total_installments=data.total_installments,
+        remaining_installments=data.remaining_installments,
+        category_id=data.category_id,
+        account_id=data.account_id,
+        iban=data.iban.strip() if data.iban else None,
+        transfer_title=data.transfer_title.strip() if data.transfer_title else None,
+        bank_url=data.bank_url.strip() if data.bank_url else None,
+    )
+    session.add(loan)
+    session.commit()
+    session.refresh(loan)
+    return _serialize_loan(loan)
+
+
+@router.patch("/loans/{loan_id}", response_model=LoanObligationRead)
+def update_loan_obligation(
+    loan_id: int,
+    data: LoanObligationUpdate,
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+    current_user: User = Depends(get_current_user),
+):
+    loan = session.get(LoanObligation, loan_id)
+    if not loan or loan.budget_id != current_budget.id:
+        raise HTTPException(status_code=404, detail="Loan obligation not found")
+    require_budget_write_access(session, current_user, loan.budget_id)
+    validate_budget_refs(
+        session,
+        budget_id=loan.budget_id,
+        category_id=data.category_id,
+        account_id=data.account_id,
+    )
+
+    payload = data.model_dump(exclude_unset=True)
+    for field_name, val in payload.items():
+        if isinstance(val, str):
+            setattr(
+                loan,
+                field_name,
+                val.strip() if field_name in {"name", "creditor"} else (val.strip() or None),
+            )
+        else:
+            setattr(loan, field_name, val)
+
+    session.add(loan)
+    session.commit()
+    session.refresh(loan)
+    return _serialize_loan(loan)
+
+
+@router.delete("/loans/{loan_id}", status_code=204)
+def delete_loan_obligation(
+    loan_id: int,
+    session: Session = Depends(get_ops_session),
+    current_budget: Budget = Depends(get_current_budget),
+    current_user: User = Depends(get_current_user),
+):
+    loan = session.get(LoanObligation, loan_id)
+    if not loan or loan.budget_id != current_budget.id:
+        raise HTTPException(status_code=404, detail="Loan obligation not found")
+    require_budget_write_access(session, current_user, loan.budget_id)
+
+    loan.is_active = False
+    session.add(loan)
+    session.commit()
+    return None
+
+
+@router.get("/calendar/obligations", response_model=CalendarObligationsResponse)
+def get_calendar_obligations(
+    year: Optional[int] = None,
+    month: Optional[int] = None,
+    budget_id: Optional[int] = None,
+    session: Session = Depends(get_ops_session),
+    current_user: User = Depends(get_current_user),
+):
+    now = datetime.now(timezone.utc)
+    resolved_year = year or now.year
+    resolved_month = month or now.month
+    if resolved_month < 1 or resolved_month > 12:
+        raise HTTPException(status_code=422, detail="Month must be between 1 and 12")
+    return list_calendar_obligations(
+        session,
+        user=current_user,
+        year=resolved_year,
+        month=resolved_month,
+        budget_id_filter=budget_id,
+    )
+
+
+@router.post("/calendar/obligations/pay", response_model=ObligationPaymentRead)
+def mark_obligation_paid(
+    request: PayObligationRequest,
+    session: Session = Depends(get_ops_session),
+    current_user: User = Depends(get_current_user),
+):
+    return pay_obligation(session, current_user=current_user, request=request)
+
+
+@router.delete("/calendar/obligations/payments/{payment_id}", status_code=204)
+def undo_obligation_payment(
+    payment_id: int,
+    session: Session = Depends(get_ops_session),
+    current_user: User = Depends(get_current_user),
+):
+    unpay_obligation(session, current_user=current_user, payment_id=payment_id)
+    return None

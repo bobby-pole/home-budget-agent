@@ -129,7 +129,7 @@ exports[`Dashboard > snapshot — loaded state 1`] = `
               >
                 <svg
                   aria-hidden="true"
-                  class="lucide lucide-pen-line size-5"
+                  class="lucide lucide-calendar size-5"
                   fill="none"
                   height="24"
                   stroke="currentColor"
@@ -141,15 +141,25 @@ exports[`Dashboard > snapshot — loaded state 1`] = `
                   xmlns="http://www.w3.org/2000/svg"
                 >
                   <path
-                    d="M13 21h8"
+                    d="M8 2v4"
                   />
                   <path
-                    d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"
+                    d="M16 2v4"
+                  />
+                  <rect
+                    height="18"
+                    rx="2"
+                    width="18"
+                    x="3"
+                    y="4"
+                  />
+                  <path
+                    d="M3 10h18"
                   />
                 </svg>
               </span>
               <span>
-                Wydatek
+                Opłaty
               </span>
             </button>
             <button

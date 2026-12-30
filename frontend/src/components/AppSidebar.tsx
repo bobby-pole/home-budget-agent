@@ -3,6 +3,7 @@ import { getCategoryDisplayName } from "@/lib/constants";
 import { formatMoneyFixed } from "@/lib/money";
 import {
   Home,
+  Calendar,
   Wallet,
   History,
   Inbox,
@@ -35,6 +36,12 @@ const mainNavItems = [
     labelKey: "nav.items.dashboard",
     icon: Home,
     href: "/dashboard",
+  },
+  {
+    key: "calendar",
+    labelKey: "nav.items.calendar",
+    icon: Calendar,
+    href: "/calendar",
   },
   {
     key: "budget",
@@ -71,7 +78,9 @@ export function AppSidebar() {
   const queryClient = useQueryClient();
 
   const visibleNavItems = isBillsOnly
-    ? mainNavItems.filter((item) => item.key === "transactions")
+    ? mainNavItems.filter(
+        (item) => item.key === "calendar" || item.key === "transactions"
+      )
     : mainNavItems;
 
   const { data: statusData } = useQuery({
