@@ -8,10 +8,10 @@ exports[`App > snapshot — authenticated state (shows dashboard) 1`] = `
     <div
       class="group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full"
       data-slot="sidebar-wrapper"
-      style="--sidebar-width: 16rem; --sidebar-width-icon: 4rem;"
+      style="--sidebar-width: 16rem; --sidebar-width-icon: 4.25rem;"
     >
       <div
-        class="flex min-h-screen w-full"
+        class="app-ambient-bg flex min-h-screen w-full"
       >
         <div
           data-testid="mock-sidebar"
@@ -19,11 +19,11 @@ exports[`App > snapshot — authenticated state (shows dashboard) 1`] = `
           Sidebar
         </div>
         <main
-          class="bg-background relative flex w-full flex-1 flex-col md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2"
+          class="relative flex w-full flex-1 flex-col md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 bg-transparent"
           data-slot="sidebar-inset"
         >
           <div
-            class="flex flex-col flex-1 h-full relative"
+            class="flex flex-col flex-1 min-h-screen relative"
           >
             <div
               data-testid="mock-header"
@@ -31,7 +31,7 @@ exports[`App > snapshot — authenticated state (shows dashboard) 1`] = `
               Header
             </div>
             <main
-              class="flex-1 pb-20 md:pb-6 overflow-y-auto"
+              class="flex-1 pb-32 md:pb-10 overflow-y-auto"
             >
               <div>
                 Dashboard Page

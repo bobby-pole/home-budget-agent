@@ -56,12 +56,14 @@ export function BudgetPage() {
   });
 
   return (
-    <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-8 pb-24">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="px-4 pt-1 pb-6 md:px-7 max-w-6xl mx-auto space-y-6">
+      {/* Month subtitle (H1 is rendered in DashboardHeader) */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
-          <h1 className="text-3xl font-black tracking-tight">{t("budget.page.title_prefix")} {capitalizedMonth} {curYear}</h1>
-          <p className="text-muted-foreground font-medium">{t("budget.page.subtitle")}</p>
+          <p className="font-display text-lg font-semibold text-foreground">
+            {t("budget.page.title_prefix")} {capitalizedMonth} {curYear}
+          </p>
+          <p className="text-sm text-muted-foreground">{t("budget.page.subtitle")}</p>
         </div>
       </div>
 

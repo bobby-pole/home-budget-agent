@@ -1,11 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { screen, waitFor, fireEvent } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { render } from "@/__tests__/test-utils";
 import { Dashboard } from "@/pages/Dashboard";
-
-vi.mock("@/components/dashboard/BudgetSummaryCard", () => ({
-  BudgetSummaryCard: () => <div data-testid="mock-budget-summary">BudgetSummaryCard</div>,
-}));
 
 vi.mock("@/components/dashboard/SpendingPieChart", () => ({
   SpendingPieChart: () => <div data-testid="mock-pie-chart">SpendingPieChart</div>,
@@ -42,6 +39,7 @@ vi.mock("@/lib/api", () => ({
     getBudgetSummary: () => mockGetBudgetSummary(),
     getCategories: vi.fn().mockResolvedValue([]),
     getAccounts: vi.fn().mockResolvedValue([]),
+    getAppStatus: vi.fn().mockResolvedValue({ inbox_items: [], unread_alerts: [] }),
     scanTransaction: vi.fn(),
   },
 }));
@@ -54,10 +52,10 @@ describe("Dashboard", () => {
     mockGetBudgetSummary.mockResolvedValue({
       year: 2026,
       month: 3,
-      total_planned: 0,
-      total_spent: 0,
-      net_cash_flow: 0,
-      total_income: 0,
+      total_planned: "0.00",
+      total_spent: "0.00",
+      net_cash_flow: "0.00",
+      total_income: "0.00",
       categories: [],
     });
   });
@@ -66,17 +64,28 @@ describe("Dashboard", () => {
     vi.useRealTimers();
   });
 
+  const renderDashboard = () =>
+    render(
+      <MemoryRouter>
+        <Dashboard />
+      </MemoryRouter>
+    );
+
   it("shows loading state before data resolves", () => {
     mockGetTransactions.mockReturnValue(new Promise(() => {}));
-    render(<Dashboard />);
+    renderDashboard();
     expect(screen.getByText(/Przygotowujemy Twój pulpit/i)).toBeInTheDocument();
   });
 
-  it("renders summary and charts after data loads", async () => {
-    render(<Dashboard />);
+  it("renders v5 hero, quick actions, pacing bar, and dashboard cards after data loads", async () => {
+    renderDashboard();
 
     await waitFor(() => {
-      expect(screen.getByTestId("mock-budget-summary")).toBeInTheDocument();
+      expect(screen.getByText("Bezpiecznie do wydania")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Skanuj" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Import" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Wydatek" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Konta" })).toBeInTheDocument();
       expect(screen.getByTestId("mock-pie-chart")).toBeInTheDocument();
       expect(screen.getByTestId("mock-top-envelopes")).toBeInTheDocument();
       expect(screen.getByTestId("mock-recent-transactions")).toBeInTheDocument();
@@ -85,10 +94,10 @@ describe("Dashboard", () => {
   });
 
   it("pressing N key opens QuickEntryDrawer", async () => {
-    render(<Dashboard />);
+    renderDashboard();
 
     await waitFor(() => {
-      expect(screen.getByTestId("mock-budget-summary")).toBeInTheDocument();
+      expect(screen.getByText("Bezpiecznie do wydania")).toBeInTheDocument();
     });
 
     expect(screen.queryByTestId("mock-quick-entry-drawer")).not.toBeInTheDocument();
@@ -97,9 +106,9 @@ describe("Dashboard", () => {
   });
 
   it("snapshot — loaded state", async () => {
-    const { container } = render(<Dashboard />);
+    const { container } = renderDashboard();
     await waitFor(() => {
-      expect(screen.getByTestId("mock-budget-summary")).toBeInTheDocument();
+      expect(screen.getByText("Bezpiecznie do wydania")).toBeInTheDocument();
     });
     expect(container).toMatchSnapshot();
   });

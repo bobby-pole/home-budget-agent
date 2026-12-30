@@ -25,7 +25,7 @@ import { Store, RefreshCcw, Eye, Trash2, ChevronLeft, ChevronRight, ArrowUpRight
 import type { TransactionRead as Transaction, CategoryRead } from "@/client";
 import { cn } from "@/lib/utils";
 import { getIntlLocale } from "@/lib/dates";
-import { formatMoneyFixed } from "@/lib/money";
+import { formatDecimalLocale } from "@/lib/money";
 import { getTransactionProvenance, hasExternalImportSource } from "@/lib/provenance";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
@@ -311,12 +311,14 @@ export function TransactionsTable({
                       {/* Amount + inline actions, vertically grouped on the right */}
                       <div className="flex flex-col items-end gap-1 shrink-0">
                         <span className={cn(
-                          "text-sm font-bold tabular-nums whitespace-nowrap",
-                          isTransferNeutral ? "text-blue-600 dark:text-blue-400" :
-                          isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                          "text-sm font-bold font-money",
+                          isTransferNeutral ? "text-muted-foreground" :
+                          isIncome ? "text-[var(--positive)]" : "text-foreground"
                         )}>
                           {isIncome ? "+" : isTransferNeutral ? "" : "-"}
-                          {formatMoneyFixed(transaction.total_amount ?? "0.00")} {transaction.currency ?? "PLN"}
+                          {formatDecimalLocale(transaction.total_amount ?? "0.00", getIntlLocale(), {
+                            currency: transaction.currency ?? "PLN",
+                          })}
                         </span>
                         <div className="flex items-center gap-0.5 -mr-1.5">
                           {scanStatus && getStatusVariant(scanStatus) === "error" && (
@@ -550,12 +552,14 @@ export function TransactionsTable({
                         })()}
                       </TableCell>
                       <TableCell className={cn(
-                        "text-right font-semibold whitespace-nowrap",
-                        isTransferNeutral ? "text-blue-600 dark:text-blue-400" :
-                        isIncome ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"
+                        "text-right font-bold font-money",
+                        isTransferNeutral ? "text-muted-foreground" :
+                        isIncome ? "text-[var(--positive)]" : "text-foreground"
                       )}>
                         {isIncome ? "+" : isTransferNeutral ? "" : "-"}
-                        {formatMoneyFixed(transaction.total_amount ?? "0.00")} {transaction.currency ?? "PLN"}
+                        {formatDecimalLocale(transaction.total_amount ?? "0.00", getIntlLocale(), {
+                          currency: transaction.currency ?? "PLN",
+                        })}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">

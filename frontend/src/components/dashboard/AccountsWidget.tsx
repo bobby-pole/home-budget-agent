@@ -100,19 +100,19 @@ export function AccountsWidget({
 
   if (isLoading) {
     return (
-      <Card className="rounded-[32px] border border-border/50 shadow-sm bg-card overflow-hidden animate-pulse h-[360px]" />
+      <Card className="glass-card overflow-hidden animate-pulse h-[320px]" />
     );
   }
 
   return (
-    <Card className="rounded-[32px] border border-border/50 shadow-sm bg-card overflow-hidden">
+    <Card className="glass-card overflow-hidden">
       {/* Header */}
       <CardHeader className="flex flex-row items-center justify-between pb-3">
         <div className="flex items-center gap-2">
-          <div className="size-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-            <Wallet className="size-4" />
+          <div className="size-8 rounded-full bg-accent text-primary flex items-center justify-center">
+            <Wallet className="size-4" strokeWidth={1.75} />
           </div>
-          <CardTitle className="text-lg font-bold">
+          <CardTitle className="font-display text-lg font-bold tracking-tight">
             {t("dashboard.accounts_widget.title")}
           </CardTitle>
         </div>
@@ -144,39 +144,36 @@ export function AccountsWidget({
 
       <CardContent className="space-y-4 px-6 pb-6">
         {/* Net Worth Summary Banner */}
-        <div className="rounded-2xl bg-muted/40 p-4 border border-border/40">
-          <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+        <div className="rounded-2xl bg-muted/50 p-4 border border-[var(--glass-edge)]">
+          <div className="text-xs font-medium text-muted-foreground mb-1">
             {t("dashboard.accounts_widget.net_worth")}
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <span
               className={cn(
-                "text-2xl font-black tabular-nums tracking-tight",
+                "text-2xl font-extrabold font-money tracking-tight",
                 toCents(netWorth) >= 0n ? "text-foreground" : "text-destructive"
               )}
             >
-              {formatDecimalLocale(netWorth, getIntlLocale())}{" "}
-              <span className="text-sm font-bold text-muted-foreground">{currency}</span>
+              {formatDecimalLocale(netWorth, getIntlLocale(), { currency })}
             </span>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-border/40 grid grid-cols-2 gap-2 text-xs">
+          <div className="mt-3 pt-3 border-t border-border/60 grid grid-cols-2 gap-2 text-xs">
             <div>
               <span className="text-muted-foreground block font-medium">
                 {t("dashboard.accounts_widget.total_assets")}
               </span>
-              <span className="font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                +{formatDecimalLocale(assets, getIntlLocale())}{" "}
-                {currency}
+              <span className="font-bold font-money text-[var(--positive)]">
+                +{formatDecimalLocale(assets, getIntlLocale(), { currency })}
               </span>
             </div>
             <div className="text-right">
               <span className="text-muted-foreground block font-medium">
                 {t("dashboard.accounts_widget.total_liabilities")}
               </span>
-              <span className="font-bold tabular-nums text-rose-500">
-                -{formatDecimalLocale(liabilities, getIntlLocale())}{" "}
-                {currency}
+              <span className="font-bold font-money text-destructive">
+                −{formatDecimalLocale(liabilities, getIntlLocale(), { currency })}
               </span>
             </div>
           </div>
@@ -258,14 +255,13 @@ export function AccountsWidget({
                         <div className="text-right shrink-0">
                           <span
                             className={cn(
-                              "font-bold text-sm tabular-nums",
+                              "font-bold text-sm font-money",
                               isNegative ? "text-destructive" : "text-foreground"
                             )}
                           >
-                            {formatDecimalLocale(acc.current_balance ?? "0.00", getIntlLocale())}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground block font-medium">
-                            {acc.currency}
+                            {formatDecimalLocale(acc.current_balance ?? "0.00", getIntlLocale(), {
+                              currency: acc.currency ?? "PLN",
+                            })}
                           </span>
                         </div>
                       </button>
@@ -315,14 +311,13 @@ export function AccountsWidget({
                         <div className="text-right shrink-0">
                           <span
                             className={cn(
-                              "font-bold text-sm tabular-nums",
+                              "font-bold text-sm font-money",
                               isNegative ? "text-destructive" : "text-foreground"
                             )}
                           >
-                            {formatDecimalLocale(acc.current_balance ?? "0.00", getIntlLocale())}
-                          </span>
-                          <span className="text-[10px] text-muted-foreground block font-medium">
-                            {acc.currency}
+                            {formatDecimalLocale(acc.current_balance ?? "0.00", getIntlLocale(), {
+                              currency: acc.currency ?? "PLN",
+                            })}
                           </span>
                         </div>
                       </button>

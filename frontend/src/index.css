@@ -4,13 +4,18 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-money: "Manrope", "Inter", system-ui, sans-serif;
+
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 6px);
   --radius-2xl: calc(var(--radius) + 8px);
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -26,9 +31,13 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-positive: var(--positive);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-track: var(--track);
+  --color-budget-home: var(--budget-home);
+  --color-budget-mama: var(--budget-mama);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -45,86 +54,191 @@
 }
 
 :root {
-  --radius: 1rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
+  /* Radii: cards 22px, bottom nav 28px, pills 999px, sheets 30px */
+  --radius: 1.375rem;
+  --radius-nav: 1.75rem;
+  --radius-sheet: 1.875rem;
+
+  /* Core neutral palette (v5 Light) */
+  --background: #f4f3f2;
+  --card: #ffffff;
+  --card-foreground: #1d1c22;
+  --popover: #ffffff;
+  --popover-foreground: #1d1c22;
+  --foreground: #1d1c22;
+  --secondary: #ebeaec;
+  --secondary-foreground: #1d1c22;
+  --muted: #ebeaec;
+  --muted-foreground: #5f5d68;
+  --border: #e4e3e6;
+  --input: #e4e3e6;
+  --ring: #5548b8;
+  --track: #e7e6e9;
+
+  /* Brand & semantic financial tokens */
+  --primary: #5548b8;
+  --primary-foreground: #ffffff;
+  --accent: rgb(85 72 184 / 0.10);
+  --accent-foreground: #1d1c22;
+  --destructive: #c1271b;
+  --positive: #2f7a3c;
+  --budget-home: #5b4cc4;
+  --budget-mama: #0f8a72;
+
+  /* Primary gradient (FAB, primary CTA, pacing bar) */
+  --grad: linear-gradient(135deg, #6a5acd, #4f46a8);
+  --grad-foreground: #ffffff;
+
+  /* Glass & elevation tokens (iOS/macOS smoked glass, 75% transparency) */
+  --glass: rgb(255 255 255 / 0.86);
+  --glass-edge: rgb(20 18 30 / 0.08);
+  --material: rgb(232 231 236 / 0.25);
+  --material-edge: rgb(20 18 30 / 0.10);
+  --shadow: 0 10px 28px -22px rgb(20 18 40 / 0.30);
+
+  /* Ambient background glows */
+  --glow-1: rgb(120 104 220 / 0.17);
+  --glow-2: rgb(214 130 150 / 0.11);
+  --glow-3: rgb(80 160 170 / 0.11);
+
+  /* Category palette (first 4 validated for donut contrast & CVD) */
+  --cat-bills: #4a5fd9;
+  --cat-food: #0f9f8a;
+  --cat-out: #ef6c0e;
+  --cat-gift: #b5368c;
+  --cat-other: #b3a49b;
+  --cat-home: #0b84a5;
+  --cat-car: #3b6fd4;
+  --cat-health: #3f8f3a;
+  --cat-fun: #7c4fd0;
+  --cat-wear: #8d6248;
+
+  --chart-1: var(--cat-bills);
+  --chart-2: var(--cat-food);
+  --chart-3: var(--cat-out);
+  --chart-4: var(--cat-gift);
+  --chart-5: var(--cat-other);
+
+  /* Sidebar tokens */
+  --sidebar: var(--material);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--material-edge);
+  --sidebar-ring: var(--ring);
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
+  /* Core neutral palette (v5 Dark) */
+  --background: #0e0e12;
+  --card: #1b1b21;
+  --card-foreground: #f3f2f6;
+  --popover: #1b1b21;
+  --popover-foreground: #f3f2f6;
+  --foreground: #f3f2f6;
+  --secondary: rgb(255 255 255 / 0.08);
+  --secondary-foreground: #f3f2f6;
+  --muted: rgb(255 255 255 / 0.08);
+  --muted-foreground: #aaa8b6;
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.12);
+  --ring: #b3a8ff;
+  --track: rgb(255 255 255 / 0.11);
+
+  /* Brand & semantic financial tokens (dark text on flat --primary for WCAG AA) */
+  --primary: #b3a8ff;
+  --primary-foreground: #141221;
+  --accent: rgb(150 136 255 / 0.17);
+  --accent-foreground: #f3f2f6;
+  --destructive: #ff8a80;
+  --positive: #34d399;
+  --budget-home: #b3a8ff;
+  --budget-mama: #43c9ab;
+
+  /* Primary gradient (always paired with white text) */
+  --grad: linear-gradient(135deg, #7263e0, #5348b4);
+  --grad-foreground: #ffffff;
+
+  /* Glass & elevation tokens */
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --material: rgb(48 47 58 / 0.25);
+  --material-edge: rgb(255 255 255 / 0.11);
+  --shadow: 0 18px 40px -24px rgb(0 0 0 / 0.8);
+
+  /* Ambient background glows */
+  --glow-1: rgb(112 92 230 / 0.34);
+  --glow-2: rgb(190 90 160 / 0.16);
+  --glow-3: rgb(40 150 160 / 0.17);
+
+  /* Category palette (Dark) */
+  --cat-bills: #6b7cf0;
+  --cat-food: #12a38c;
+  --cat-out: #d9741f;
+  --cat-gift: #b94fa8;
+  --cat-other: #6c7286;
+  --cat-home: #38bdf8;
+  --cat-car: #60a5fa;
+  --cat-health: #4ade80;
+  --cat-fun: #c4a1ff;
+  --cat-wear: #d0a78c;
+
+  --chart-1: var(--cat-bills);
+  --chart-2: var(--cat-food);
+  --chart-3: var(--cat-out);
+  --chart-4: var(--cat-gift);
+  --chart-5: var(--cat-other);
+
+  /* Sidebar tokens */
+  --sidebar: var(--material);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--material-edge);
+  --sidebar-ring: var(--ring);
+}
+
+/* Secondary bills_only budget theme override (Mama — turquoise accent & glows) */
+[data-budget="mama"] {
+  --primary: #0f8a72;
+  --primary-foreground: #ffffff;
+  --accent: rgb(15 138 114 / 0.12);
+  --ring: #0f8a72;
+  --grad: linear-gradient(135deg, #12987d, #0b7562);
+  --glow-1: rgb(30 160 130 / 0.18);
+  --glow-2: rgb(120 104 220 / 0.08);
+}
+
+.dark[data-budget="mama"],
+.dark [data-budget="mama"] {
+  --primary: #43c9ab;
+  --primary-foreground: #0c1f1b;
+  --accent: rgb(67 201 171 / 0.17);
+  --ring: #43c9ab;
+  --grad: linear-gradient(135deg, #128c74, #0b6655);
+  --glow-1: rgb(30 170 140 / 0.30);
+  --glow-2: rgb(60 110 200 / 0.16);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
-    @apply bg-background text-foreground;
-    /* Firefox */
+    @apply bg-background text-foreground font-sans antialiased;
     scrollbar-width: thin;
     scrollbar-color: var(--border) transparent;
   }
 
-  /* Chrome, Edge, Safari */
+  h1, h2, h3 {
+    font-family: var(--font-display);
+  }
+
   ::-webkit-scrollbar {
     width: 8px;
     height: 8px;
@@ -145,4 +259,99 @@
   .dark {
     scrollbar-color: oklch(1 0 0 / 15%) transparent;
   }
+}
+
+/* =========================================================================
+   v5 Design System Utilities — Ambient Glows, Smoked Glass & Money Typography
+   ========================================================================= */
+
+.app-ambient-bg {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--background);
+}
+
+.app-ambient-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(390px 330px at 0% -2%, var(--glow-1), transparent 72%),
+    radial-gradient(360px 340px at 108% 12%, var(--glow-2), transparent 72%),
+    radial-gradient(330px 260px at 62% 42%, color-mix(in srgb, var(--glow-3) 55%, transparent), transparent 72%),
+    radial-gradient(480px 400px at 20% 110%, var(--glow-3), transparent 72%);
+}
+
+/* Content cards: translucent surface WITHOUT backdrop-filter for performance */
+.glass-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Floating chrome: bottom nav, budget switcher, "..." button, desktop sidebar */
+.glass-surface {
+  background: var(--material);
+  border: 1px solid var(--material-edge);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
+  backdrop-filter: blur(18px) saturate(1.8);
+  box-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.40);
+}
+
+/* Modal sheets & drawers: --card at 55% with stronger blur */
+.glass-sheet {
+  background: color-mix(in srgb, var(--card) 55%, transparent);
+  border: 1px solid var(--material-edge);
+  -webkit-backdrop-filter: blur(34px) saturate(1.6);
+  backdrop-filter: blur(34px) saturate(1.6);
+  box-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.40);
+}
+
+/* Toasts & push banners: --card at 51% with stronger blur */
+.glass-toast {
+  background: color-mix(in srgb, var(--card) 51%, transparent);
+  border: 1px solid var(--material-edge);
+  -webkit-backdrop-filter: blur(34px) saturate(1.6);
+  backdrop-filter: blur(34px) saturate(1.6);
+  box-shadow: 0 14px 34px -18px rgb(0 0 0 / 0.40);
+}
+
+/* Fallbacks when backdrop-filter is unsupported or user prefers reduced transparency */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-surface,
+  .glass-sheet,
+  .glass-toast {
+    background: var(--card);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-card,
+  .glass-surface,
+  .glass-sheet,
+  .glass-toast {
+    background: var(--card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Brand gradient CTA / FAB / pacing bar fill */
+.bg-brand-grad {
+  background: var(--grad);
+  color: var(--grad-foreground);
+}
+
+/* Monetary figures: Manrope 700-800, tabular-nums, single solid color (never gradient) */
+.font-money {
+  font-family: var(--font-money);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.font-display {
+  font-family: var(--font-display);
 }

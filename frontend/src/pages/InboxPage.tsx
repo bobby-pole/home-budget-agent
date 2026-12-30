@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Inbox,
   Loader2,
-  Sparkles,
   AlertCircle,
   Plus,
   GitCompareArrows,
@@ -270,43 +269,29 @@ export function InboxPage() {
   const showDetail = currentTransaction && (!isMobile || (isMobile && selectedId));
 
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)] overflow-hidden">
+    <div className="flex flex-col h-[calc(100vh-110px)] overflow-hidden">
       {(!isMobile || !selectedId) && (
-        <div className="flex items-center justify-between px-4 md:px-8 py-4 md:py-6 bg-background/50 backdrop-blur-md border-b shrink-0">
-          <div className="flex items-center gap-3 md:gap-4">
-            <div className="p-2 md:p-2.5 bg-primary/10 rounded-xl shadow-inner">
-              <Inbox className="h-5 w-5 md:h-6 md:w-6 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-xl md:text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text">
-                {t("inbox.title")}
-              </h1>
-              {!isMobile && (
-                <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                  <Sparkles className="h-3 w-3 text-amber-500" />
-                  {t("inbox.verify_subtitle")}
-                </p>
-              )}
-            </div>
+        <div className="flex items-center justify-between px-4 md:px-7 py-2.5 border-b border-border/60 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Inbox className="h-4 w-4 text-primary shrink-0" strokeWidth={1.75} />
+            <p className="text-sm text-muted-foreground truncate">
+              {t("inbox.verify_subtitle")}
+            </p>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 shrink-0">
             {!isMobile && (
               <Button
                 onClick={() => setQuickEntryOpen(true)}
-                className="rounded-full font-bold shadow-lg shadow-primary/20 h-10 px-6 transition-all active:scale-95"
+                className="rounded-full font-semibold bg-brand-grad h-9 px-5 transition-all active:scale-95"
               >
-                <Plus className="mr-2 size-4" /> {t("dashboard.header.add_transaction")}
+                <Plus className="mr-1.5 size-4" strokeWidth={2} /> {t("dashboard.header.add_transaction")}
               </Button>
             )}
 
             {transactions.length > 0 && (
-              <div className="flex items-center gap-2 px-2 md:px-3 py-1 md:py-1.5 bg-primary/5 rounded-full border border-primary/10">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                </span>
-                <span className="text-[10px] md:text-xs font-bold text-primary">
+              <div className="flex items-center gap-1.5 px-3 py-1 bg-accent rounded-full">
+                <span className="text-xs font-semibold text-primary font-money">
                   {transactions.length} {t("inbox.pending_count_label")}
                 </span>
               </div>
@@ -316,7 +301,7 @@ export function InboxPage() {
       )}
 
       {(!isMobile || !selectedId) && (
-        <div className="flex flex-wrap items-center gap-2 px-4 md:px-8 py-2.5 border-b bg-background/40 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 px-4 md:px-7 py-2.5 border-b border-border/60 shrink-0">
           <Button
             variant={activeTab === "exceptions" ? "default" : "ghost"}
             size="sm"
