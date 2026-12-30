@@ -20,7 +20,7 @@ from .models import (
     ReceiptScan, ScanStatus, TransactionStatus, VerifyRequest,
     ReviewStatus, AutoMergePolicy,
     ScanUsageLog, SourceRecord, SourceType, RawPayloadPolicy,
-    Budget, BudgetMember, BudgetCreate, BudgetUpdate,
+    Budget, BudgetMember, BudgetCreate, BudgetUpdate, BudgetMode, resolve_budget_icon,
     Account, AccountCreate, AccountUpdate, AccountRead,
     MonthlyBudgetSummary, CategoryBudgetSummaryItem, EnvelopeAllocation, EnvelopeAllocationUpdate,
     User, UserCreate, UserRead, Token,
@@ -410,6 +410,24 @@ def change_password(
     return {"status": "ok"}
 
 
+def _serialize_user_budget(budget: Budget, role: str) -> UserBudgetRead:
+    try:
+        mode = BudgetMode(budget.budget_mode)
+    except ValueError:
+        mode = BudgetMode.FULL
+    try:
+        icon = resolve_budget_icon(budget.icon, mode)
+    except ValueError:
+        icon = resolve_budget_icon(None, mode)
+    return UserBudgetRead(
+        id=budget.id or 0,
+        name=budget.name,
+        role=role,
+        budget_mode=mode,
+        icon=icon,
+    )
+
+
 @router.get("/users/me/budgets", response_model=List[UserBudgetRead])
 def get_my_budgets(
     current_user: User = Depends(get_current_user),
@@ -422,7 +440,7 @@ def get_my_budgets(
     ).all()
 
     return [
-        UserBudgetRead(id=b.id or 0, name=b.name, role=m.role)
+        _serialize_user_budget(b, m.role)
         for m, b in memberships
     ]
 
@@ -480,7 +498,13 @@ def create_budget(
     if is_demo_user(current_user):
         raise HTTPException(status_code=403, detail="Budget creation is disabled in demo mode")
 
-    new_budget = Budget(name=data.name, owner_id=current_user.id)
+    resolved_icon = resolve_budget_icon(data.icon, data.budget_mode)
+    new_budget = Budget(
+        name=data.name,
+        owner_id=current_user.id,
+        budget_mode=data.budget_mode.value,
+        icon=resolved_icon,
+    )
     session.add(new_budget)
     session.commit()
     session.refresh(new_budget)
@@ -493,7 +517,7 @@ def create_budget(
 
     ensure_budget_defaults(session, new_budget.id)
 
-    return UserBudgetRead(id=new_budget.id, name=new_budget.name, role="owner")
+    return _serialize_user_budget(new_budget, "owner")
 
 
 @router.patch("/budgets/{budget_id}", response_model=UserBudgetRead)
@@ -513,7 +537,19 @@ def update_budget(
     if budget.owner_id != current_user.id:
         raise HTTPException(status_code=403, detail="Only the owner can edit the budget")
 
-    budget.name = data.name
+    if data.name is not None:
+        budget.name = data.name
+    if data.budget_mode is not None:
+        budget.budget_mode = data.budget_mode.value
+    try:
+        effective_mode = BudgetMode(budget.budget_mode)
+    except ValueError:
+        effective_mode = BudgetMode.FULL
+    if data.icon is not None:
+        budget.icon = resolve_budget_icon(data.icon, effective_mode)
+    elif budget.icon is None:
+        budget.icon = resolve_budget_icon(None, effective_mode)
+
     session.add(budget)
     session.commit()
     session.refresh(budget)
@@ -521,7 +557,7 @@ def update_budget(
     if budget.id is None:
         raise HTTPException(status_code=500, detail="Invalid budget state")
 
-    return UserBudgetRead(id=budget.id, name=budget.name, role="owner")
+    return _serialize_user_budget(budget, "owner")
 
 
 

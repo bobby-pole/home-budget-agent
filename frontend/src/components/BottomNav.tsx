@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { t } from "@/lib/i18n";
 import { api } from "@/lib/api";
 import { QuickEntryDrawer } from "./QuickEntryDrawer";
+import { useActiveBudget } from "@/hooks/use-active-budget";
 import { useScanReceipt } from "@/hooks/use-scan-receipt";
 import { useAddTransaction } from "@/hooks/use-add-transaction";
 import { AddTransactionModal } from "@/components/dashboard/AddTransactionModal";
@@ -46,9 +47,14 @@ export function BottomNav() {
   const [isFabAway, setIsFabAway] = useState(false);
   const lastScrollY = useRef(0);
 
+  const { isBillsOnly } = useActiveBudget();
   const { scanReceipt, isScanning } = useScanReceipt();
   const { isAddTxOpen, setIsAddTxOpen, openAddTransaction } =
     useAddTransaction();
+
+  const visibleMobileItems = isBillsOnly
+    ? mobileNavItems.filter((item) => item.key === "transactions")
+    : mobileNavItems;
 
   const { data: statusData } = useQuery({
     queryKey: ["status"],
@@ -104,7 +110,7 @@ export function BottomNav() {
         className="md:hidden fixed bottom-3.5 left-3 right-3 z-40 glass-surface rounded-[28px] px-1.5 py-2"
       >
         <div className="flex items-center justify-around">
-          {mobileNavItems.map((item) => {
+          {visibleMobileItems.map((item) => {
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
             const label = t(item.labelKey);

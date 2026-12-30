@@ -39,6 +39,19 @@ const mockUseAuth = vi.fn();
 vi.mock("@/context/AuthContext", () => ({
   AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
   useAuth: () => mockUseAuth(),
+  useOptionalAuth: () => mockUseAuth(),
+}));
+
+vi.mock("@/hooks/use-active-budget", () => ({
+  useActiveBudget: () => ({
+    budgets: [],
+    activeBudget: null,
+    resolvedActiveBudgetId: null,
+    secondaryBudgets: [],
+    isBillsOnly: false,
+    isLoading: false,
+    switchBudget: vi.fn(),
+  }),
 }));
 
 function navigate(path: string) {

@@ -224,6 +224,10 @@
       "pace_aria": "{{pct}}% of budget spent, day {{day}} of {{total}}",
       "exceptions_one": "1 item needs your attention",
       "exceptions_many": "{{count}} items need your attention"
+    },
+    "secondary_budgets": {
+      "title": "Other budgets",
+      "switch_hint": "Switch"
     }
   },
   "inbox": {
@@ -1097,7 +1101,18 @@
     "rename_budget_desc": "Enter a new name for this budget.",
     "rename": "Rename",
     "success_rename_budget": "Budget renamed successfully",
-    "error_rename_budget": "Failed to rename budget"
+    "error_rename_budget": "Failed to rename budget",
+    "budget_mode_label": "Budget mode",
+    "budget_mode_full": "Full budget",
+    "budget_mode_full_desc": "Envelopes, receipts, accounts, and history",
+    "budget_mode_bills_only": "Bills only (simplified)",
+    "budget_mode_bills_only_desc": "Focused bills & payment history without envelopes or scanner",
+    "budget_icon_label": "Budget icon",
+    "mode_badge_full": "Full",
+    "mode_badge_bills_only": "Bills only",
+    "edit_budget_title": "Edit budget",
+    "edit_budget_desc": "Change the budget name, mode, or icon.",
+    "save_budget": "Save changes"
   },
   "sidebar": {
     "smart_budget": "Rachownik",

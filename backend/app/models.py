@@ -142,16 +142,84 @@ class User(SQLModel, table=True):
 
 # ─── Budget (multi-tenant household container) ────────────────────────────────
 
+class BudgetMode(str, Enum):
+    FULL = "full"
+    BILLS_ONLY = "bills_only"
+
+
+ALLOWED_BUDGET_ICONS: tuple[str, ...] = (
+    "home",
+    "heart",
+    "users",
+    "building-2",
+    "wallet",
+    "piggy-bank",
+    "briefcase",
+    "car",
+    "graduation-cap",
+    "plane",
+    "baby",
+    "paw-print",
+)
+
+
+def default_budget_icon(mode: BudgetMode) -> str:
+    return "heart" if mode == BudgetMode.BILLS_ONLY else "home"
+
+
+def resolve_budget_icon(icon: Optional[str], mode: BudgetMode) -> str:
+    if icon is None or not icon.strip():
+        return default_budget_icon(mode)
+    normalized = icon.strip().lower()
+    if normalized not in ALLOWED_BUDGET_ICONS:
+        raise ValueError(f"Unsupported budget icon '{icon}'. Allowed: {', '.join(ALLOWED_BUDGET_ICONS)}")
+    return normalized
+
+
 class BudgetCreate(SQLModel):
     name: str
+    budget_mode: BudgetMode = BudgetMode.FULL
+    icon: Optional[str] = None
+
+    @field_validator("icon")
+    @classmethod
+    def validate_icon(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        normalized = v.strip().lower()
+        if normalized not in ALLOWED_BUDGET_ICONS:
+            raise ValueError(f"Unsupported budget icon '{v}'")
+        return normalized
+
 
 class BudgetUpdate(SQLModel):
-    name: str
+    name: Optional[str] = None
+    budget_mode: Optional[BudgetMode] = None
+    icon: Optional[str] = None
+
+    @field_validator("icon")
+    @classmethod
+    def validate_icon(cls, v: Optional[str]) -> Optional[str]:
+        if v is None or not v.strip():
+            return None
+        normalized = v.strip().lower()
+        if normalized not in ALLOWED_BUDGET_ICONS:
+            raise ValueError(f"Unsupported budget icon '{v}'")
+        return normalized
+
 
 class Budget(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
     owner_id: Optional[int] = Field(default=None, foreign_key="user.id")
+    budget_mode: str = Field(
+        default=BudgetMode.FULL.value,
+        sa_column=Column(String(32), nullable=False, server_default=BudgetMode.FULL.value),
+    )
+    icon: Optional[str] = Field(
+        default=None,
+        sa_column=Column(String(32), nullable=True),
+    )
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     owner: Optional[User] = Relationship(
@@ -1305,6 +1373,8 @@ class UserBudgetRead(SQLModel):
     id: int
     name: str
     role: str
+    budget_mode: BudgetMode = BudgetMode.FULL
+    icon: str = "home"
 
 
 class ChangePasswordRequest(SQLModel):

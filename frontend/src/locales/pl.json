@@ -224,6 +224,10 @@
       "pace_aria": "Wydano {{pct}}% budżetu, dzień {{day}} z {{total}}",
       "exceptions_one": "1 sprawa czeka na Ciebie",
       "exceptions_many": "{{count}} sprawy czekają na Ciebie"
+    },
+    "secondary_budgets": {
+      "title": "Pozostałe budżety",
+      "switch_hint": "Przełącz"
     }
   },
   "inbox": {
@@ -1097,7 +1101,18 @@
     "rename_budget_desc": "Wprowadź nową nazwę dla tego budżetu.",
     "rename": "Zmień nazwę",
     "success_rename_budget": "Nazwa budżetu została pomyślnie zmieniona",
-    "error_rename_budget": "Nie udało się zmienić nazwy budżetu"
+    "error_rename_budget": "Nie udało się zmienić nazwy budżetu",
+    "budget_mode_label": "Tryb budżetu",
+    "budget_mode_full": "Pełny budżet",
+    "budget_mode_full_desc": "Koperty, paragony, konta i historia",
+    "budget_mode_bills_only": "Tylko opłaty (uproszczony)",
+    "budget_mode_bills_only_desc": "Pilnowanie rachunków i historii bez kopert i skanera",
+    "budget_icon_label": "Ikona budżetu",
+    "mode_badge_full": "Pełny",
+    "mode_badge_bills_only": "Tylko opłaty",
+    "edit_budget_title": "Edytuj budżet",
+    "edit_budget_desc": "Zmień nazwę, tryb działania lub ikonę budżetu.",
+    "save_budget": "Zapisz zmiany"
   },
   "sidebar": {
     "smart_budget": "Rachownik",

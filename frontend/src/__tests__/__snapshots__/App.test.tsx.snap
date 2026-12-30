@@ -12,6 +12,7 @@ exports[`App > snapshot — authenticated state (shows dashboard) 1`] = `
     >
       <div
         class="app-ambient-bg flex min-h-screen w-full"
+        data-budget-mode="full"
       >
         <div
           data-testid="mock-sidebar"
