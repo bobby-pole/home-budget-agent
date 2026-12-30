@@ -37,7 +37,7 @@
   --color-ring: var(--ring);
   --color-track: var(--track);
   --color-budget-home: var(--budget-home);
-  --color-budget-mama: var(--budget-mama);
+  --color-budget-secondary: var(--budget-secondary);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -83,7 +83,7 @@
   --destructive: #c1271b;
   --positive: #2f7a3c;
   --budget-home: #5b4cc4;
-  --budget-mama: #0f8a72;
+  --budget-secondary: #0f8a72;
 
   /* Primary gradient (FAB, primary CTA, pacing bar) */
   --grad: linear-gradient(135deg, #6a5acd, #4f46a8);
@@ -155,7 +155,7 @@
   --destructive: #ff8a80;
   --positive: #34d399;
   --budget-home: #b3a8ff;
-  --budget-mama: #43c9ab;
+  --budget-secondary: #43c9ab;
 
   /* Primary gradient (always paired with white text) */
   --grad: linear-gradient(135deg, #7263e0, #5348b4);

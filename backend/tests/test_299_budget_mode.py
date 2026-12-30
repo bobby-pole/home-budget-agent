@@ -79,6 +79,16 @@ def test_update_budget_mode_and_icon_and_validation(client: TestClient):
     )
     assert bad_mode.status_code == 422
 
+    # Whitespace-only or overly long names are rejected
+    blank_name = client.post("/api/budgets", json={"name": "   "})
+    assert blank_name.status_code == 422
+
+    too_long_name = client.post("/api/budgets", json={"name": "A" * 101})
+    assert too_long_name.status_code == 422
+
+    blank_update = client.patch(f"/api/budgets/{budget_id}", json={"name": "   "})
+    assert blank_update.status_code == 422
+
 
 def test_alembic_299_budget_mode_migration_roundtrip(
     tmp_path: Path,

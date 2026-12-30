@@ -68,7 +68,7 @@
   },
   "auth": {
     "login": {
-      "title": "Smart Budget AI",
+      "title": "Rachownik",
       "description": "Zaloguj się na swoje konto",
       "password_label": "Hasło",
       "submit_idle": "Zaloguj się",
@@ -84,7 +84,7 @@
     },
     "register": {
       "title": "Utwórz konto",
-      "description": "Dołącz do Smart Budget AI",
+      "description": "Dołącz do Rachownika",
       "password_label": "Hasło",
       "placeholder_password": "minimum 8 znaków",
       "confirm_password_label": "Potwierdź hasło",
@@ -1128,7 +1128,7 @@
     "personal_finance": "Budżet domowy"
   },
   "header": {
-    "smart_budget_ai": "Smart Budget AI",
+    "smart_budget_ai": "Rachownik",
     "profile": "Mój Profil",
     "settings": "Ustawienia",
     "logout": "Wyloguj się"

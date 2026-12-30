@@ -69,10 +69,12 @@ export function DashboardHeader() {
   };
 
   const handleSelectBudget = (budgetId: number, mode?: string) => {
+    if (budgetId === resolvedActiveBudgetId) return;
+    const wasBillsOnly = isBillsOnly;
     switchBudget(budgetId);
     if (mode === "bills_only") {
       navigate("/calendar");
-    } else if (location.pathname === "/calendar" || location.pathname === "/transactions") {
+    } else if (wasBillsOnly && (location.pathname === "/calendar" || location.pathname === "/transactions")) {
       navigate("/dashboard");
     }
   };

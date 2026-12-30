@@ -283,7 +283,7 @@ export function ProfilePage() {
                         <span className={cn(
                           "size-10 rounded-full grid place-items-center shrink-0 mt-0.5",
                           isBillsMode
-                            ? "bg-[var(--budget-mama)]/15 text-[var(--budget-mama)]"
+                            ? "bg-[var(--budget-secondary)]/15 text-[var(--budget-secondary)]"
                             : "bg-accent text-primary"
                         )}>
                           <BudgetIcon name={b.icon} className="size-5" />
@@ -294,7 +294,7 @@ export function ProfilePage() {
                             <span className={cn(
                               "text-xs px-2 py-0.5 rounded-full font-medium",
                               isBillsMode
-                                ? "bg-[var(--budget-mama)]/15 text-[var(--budget-mama)]"
+                                ? "bg-[var(--budget-secondary)]/15 text-[var(--budget-secondary)]"
                                 : "bg-muted text-muted-foreground"
                             )}>
                               {isBillsMode
@@ -343,6 +343,7 @@ export function ProfilePage() {
                             <Button
                               variant="outline"
                               size="icon"
+                              aria-label={t("profile.edit_budget_title")}
                               onClick={() => {
                                 if (isDemo) return;
                                 const mode: BudgetMode =
@@ -363,6 +364,7 @@ export function ProfilePage() {
                             <Button
                               variant="destructive"
                               size="icon"
+                              aria-label={t("profile.delete_budget_title")}
                               onClick={() => {
                                 if (isDemo) return;
                                 setBudgetToDelete(b.id);
